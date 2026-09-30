@@ -1,0 +1,29 @@
+{
+  "selected_model": "LightGBM Classifier",
+  "training_samples": 501,
+  "holdout_samples": 5,
+  "cv_metrics": {
+    "Sensitivity (Recall)": 0.9597855227882037,
+    "Specificity": 0.84375,
+    "Balanced Accuracy": 0.9017677613941019,
+    "F1-Score": 0.9533954727030626,
+    "ROC-AUC": 0.952245308310992,
+    "Brier Score": 0.0571932893719468,
+    "TP": 358.0,
+    "FP": 20.0,
+    "TN": 108.0,
+    "FN": 15.0
+  },
+  "feature_names": [
+    "clean_sickling_index_pct",
+    "total_true_rbcs",
+    "normal_discocyte_count",
+    "doublet_touching_count",
+    "elliptocyte_count",
+    "mean_aspect_ratio",
+    "mean_circularity",
+    "mean_solidity",
+    "median_r_tip_min_um",
+    "scale_um_per_px"
+  ]
+}

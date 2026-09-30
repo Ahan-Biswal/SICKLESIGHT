@@ -1,0 +1,309 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+
+  :root {
+    --neo-bg: #edf2f7;
+    --neo-bg-subtle: #f4f7fb;
+    --neo-card: #f0f4f9;
+    --neo-shadow-dark: rgba(163, 177, 198, 0.42);
+    --neo-shadow-light: rgba(255, 255, 255, 0.95);
+    --neo-inset-dark: rgba(163, 177, 198, 0.35);
+    --neo-inset-light: rgba(255, 255, 255, 0.9);
+    
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --text-subtle: #94a3b8;
+
+    --brand-cyan: #0284c7;
+    --brand-emerald: #059669;
+    --brand-rose: #e11d48;
+    --brand-amber: #d97706;
+    --brand-indigo: #4f46e5;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Oxygen, Ubuntu, Cantarell, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .dark body {
+    background-color: #020617;
+    color: #f8fafc;
+  }
+}
+
+/* =========================================================================
+   Neomorphism Design Tokens & Utility Classes
+   ========================================================================= */
+
+/* Raised Surface / Card */
+.neo-card {
+  background: var(--neo-card);
+  border-radius: 20px;
+  box-shadow: 8px 8px 20px var(--neo-shadow-dark), -8px -8px 20px var(--neo-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.dark .neo-card {
+  background: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.neo-card-sm {
+  background: var(--neo-card);
+  border-radius: 14px;
+  box-shadow: 5px 5px 12px var(--neo-shadow-dark), -5px -5px 12px var(--neo-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.dark .neo-card-sm {
+  background: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* Inset / Pressed Surface (Inputs, Dropzones, Troughs) */
+.neo-inset {
+  background: #e8eef5;
+  border-radius: 14px;
+  box-shadow: inset 3px 3px 7px var(--neo-inset-dark), inset -3px -3px 7px var(--neo-inset-light);
+  border: 1px solid rgba(203, 213, 225, 0.3);
+}
+
+.dark .neo-inset {
+  background: #090d16;
+  border-color: #1e293b;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.neo-inset-sm {
+  background: #e8eef5;
+  border-radius: 10px;
+  box-shadow: inset 2px 2px 5px var(--neo-inset-dark), inset -2px -2px 5px var(--neo-inset-light);
+}
+
+.dark .neo-inset-sm {
+  background: #090d16;
+  border-color: #1e293b;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+/* Tactile Interactive Buttons */
+.neo-btn {
+  background: var(--neo-card);
+  border-radius: 12px;
+  box-shadow: 4px 4px 10px var(--neo-shadow-dark), -4px -4px 10px var(--neo-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.dark .neo-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.neo-btn:hover {
+  box-shadow: 2px 2px 6px var(--neo-shadow-dark), -2px -2px 6px var(--neo-shadow-light);
+  transform: translateY(-1px);
+}
+
+.neo-btn:active, .neo-btn-active {
+  box-shadow: inset 3px 3px 6px var(--neo-inset-dark), inset -3px -3px 6px var(--neo-inset-light) !important;
+  transform: translateY(0) !important;
+}
+
+/* Bright Vibrant Action Buttons */
+.neo-btn-primary {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4), 4px 4px 10px var(--neo-shadow-dark);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.neo-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.55), 2px 2px 6px var(--neo-shadow-dark);
+  transform: translateY(-1.5px);
+}
+
+.neo-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Medium Dark Palette Panel (For Microscopy Smear Viewport & High-Contrast Displays) */
+.neo-card-dark {
+  background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+  border-radius: 20px;
+  box-shadow: 8px 8px 24px var(--neo-shadow-dark), -8px -8px 20px var(--neo-shadow-light);
+  border: 1px solid rgba(51, 65, 85, 0.5);
+  color: #f8fafc;
+}
+
+/* Neomorphic Status Badges */
+.neo-badge-positive {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  box-shadow: 3px 3px 8px rgba(244, 63, 94, 0.15), -3px -3px 8px rgba(255, 255, 255, 0.9);
+}
+
+.neo-badge-negative {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  box-shadow: 3px 3px 8px rgba(16, 185, 129, 0.15), -3px -3px 8px rgba(255, 255, 255, 0.9);
+}
+
+.neo-badge-neutral {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  box-shadow: 2px 2px 6px var(--neo-shadow-dark), -2px -2px 6px var(--neo-shadow-light);
+}
+
+/* Custom Clean Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animations */
+@keyframes pulseSubtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.015); }
+}
+
+.animate-pulse-subtle {
+  animation: pulseSubtle 2.5s infinite ease-in-out;
+}
+
+@keyframes border-beam {
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+.animate-border-beam {
+  animation: border-beam var(--duration, 12s) infinite linear;
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(0);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: ripple 0.6s cubic-bezier(0, 0, 0.2, 1) forwards;
+}
+
+@keyframes scannerSweep {
+  0% {
+    top: 2%;
+    opacity: 0.9;
+  }
+  50% {
+    top: 96%;
+    opacity: 1;
+  }
+  100% {
+    top: 2%;
+    opacity: 0.9;
+  }
+}
+
+.animate-scanner-sweep {
+  animation: scannerSweep 2.5s ease-in-out infinite;
+}
+
+/* View Transitions API circular mask support */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.dark::view-transition-old(root) {
+  z-index: 9999;
+}
+
+.dark::view-transition-new(root) {
+  z-index: 1;
+}
+
+
+@keyframes shine {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  to {
+    background-position: 0% 0%;
+  }
+}
+
+.animate-shine {
+  animation: shine var(--duration, 14s) infinite linear;
+}
+
+
+
+/* Print Overrides */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}

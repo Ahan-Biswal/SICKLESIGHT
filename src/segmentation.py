@@ -1,0 +1,185 @@
+"""
+Sickle Cell Anemia (SCA) - Image Segmentation & Preprocessing Module (Production Robust)
+----------------------------------------------------------------------------------------
+Implements:
+1. Field-of-View (FOV) circular microscope aperture detection & border suppression.
+2. Median filtering for edge-preserving noise reduction.
+3. Localized Adaptive Thresholding constrained strictly within the illuminated FOV.
+4. Distance-Transform + Marker-Controlled Watershed cell clump splitting
+   (peer-reviewed biomedical literature standard).
+"""
+
+import cv2
+import numpy as np
+from typing import Tuple, List
+
+DEFAULT_PROCESSING_SIZE = (1024, 1024)
+
+def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray:
+    """
+    Detects the circular microscope field of view (FOV) to suppress dark
+    aperture borders, vignettes, and peripheral artifacts.
+    Returns a binary mask (uint8, 0 or 255) of the valid smear area.
+    """
+    if len(img.shape) == 3:
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = img.copy()
+
+    # Threshold dark periphery
+    _, fov_raw = cv2.threshold(gray, threshold_val, 255, cv2.THRESH_BINARY)
+    
+    # Morphological closure to bridge interior cells
+    kernel_large = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
+    fov_mask = cv2.morphologyEx(fov_raw, cv2.MORPH_CLOSE, kernel_large, iterations=2)
+    fov_mask = cv2.morphologyEx(fov_mask, cv2.MORPH_OPEN, kernel_large, iterations=1)
+    
+    # Keep largest contour (the microscope field)
+    cnts, _ = cv2.findContours(fov_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if cnts:
+        largest_c = max(cnts, key=cv2.contourArea)
+        clean_fov = np.zeros_like(gray, dtype=np.uint8)
+        cv2.drawContours(clean_fov, [largest_c], -1, 255, -1)
+        # Erode margin so no edge contour touches the dark border
+        kernel_erode = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+        clean_fov = cv2.erode(clean_fov, kernel_erode, iterations=1)
+        return clean_fov
+        
+    return fov_raw
+
+
+def fill_cell_holes(binary_mask: np.ndarray, max_hole_area: int = 1500) -> np.ndarray:
+    """
+    Morphological hole-filling to heal internal central pallor cavities of biconcave RBCs.
+    Grounded in Nurçin & Imanov (2021) selective hole filling methodology.
+    """
+    h, w = binary_mask.shape[:2]
+    flood = binary_mask.copy()
+    pad_mask = np.zeros((h + 2, w + 2), np.uint8)
+    cv2.floodFill(flood, pad_mask, (0, 0), 255)
+    holes = cv2.bitwise_not(flood)
+    cnts, _ = cv2.findContours(holes, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = binary_mask.copy()
+    for c in cnts:
+        if cv2.contourArea(c) <= max_hole_area:
+            cv2.drawContours(filled, [c], -1, 255, -1)
+    return filled
+
+
+def segment_red_blood_cells(
+    img: np.ndarray,
+    min_area: int = 100,
+    max_area: int = 12000,
+    use_watershed: bool = True
+) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray]:
+    """
+    Segments individual erythrocytes (RBCs) from a blood smear image.
+    Uses FOV detection + CLAHE + Dual Thresholding (Adaptive + Otsu) +
+    Morphological Hole-Filling (Central Pallor healing) +
+    Regional Peak Distance-Transform Watershed clump splitting.
+
+    Returns:
+        valid_contours: List of OpenCV contours representing segmented RBCs.
+        cell_mask: Binary mask of all segmented cells.
+        fov_mask: Field-of-view mask.
+    """
+    h, w = img.shape[:2]
+    if len(img.shape) == 3:
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        img_bgr = img
+    else:
+        gray = img.copy()
+        img_bgr = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+
+    # 1. Field-of-view masking
+    fov_mask = detect_field_of_view(img)
+
+    # 2. CLAHE Illumination & Contrast Equalization (Clinical microscopy standard)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    clahe_gray = clahe.apply(gray)
+    enhanced_gray = cv2.addWeighted(clahe_gray, 0.70, gray, 0.30, 0)
+
+    # 3. Median blur (edge-preserving, eliminates smear speckles)
+    blurred = cv2.medianBlur(enhanced_gray, 5)
+
+    # 4. Dual Localized Thresholding (Adaptive Gaussian + Guided Otsu within FOV)
+    thresh_adapt = cv2.adaptiveThreshold(
+        blurred, 255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV,
+        41, 5
+    )
+
+    fov_vals = blurred[fov_mask == 255]
+    if len(fov_vals) > 0:
+        otsu_val, _ = cv2.threshold(fov_vals, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        # Capture slightly fainter cellular cytoplasm
+        _, thresh_otsu = cv2.threshold(blurred, otsu_val + 2, 255, cv2.THRESH_BINARY_INV)
+        cells_binary = cv2.bitwise_or(thresh_adapt, thresh_otsu)
+    else:
+        cells_binary = thresh_adapt
+
+    cells_binary = cv2.bitwise_and(cells_binary, cells_binary, mask=fov_mask)
+
+    # 5. Selective Hole-Filling (Nurçin & Imanov 2021)
+    # Seals biconcave erythrocyte central pallor so cells do not fragment into donut rings
+    cells_binary = fill_cell_holes(cells_binary, max_hole_area=1500)
+
+    # Morphological opening to remove tiny background debris
+    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    cells_binary = cv2.morphologyEx(cells_binary, cv2.MORPH_OPEN, k3, iterations=1)
+
+    if not use_watershed:
+        cnts, _ = cv2.findContours(cells_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        valid = [c for c in cnts if min_area <= cv2.contourArea(c) <= max_area]
+        return valid, cells_binary, fov_mask
+
+    # 6. Marker-controlled Distance Transform Watershed with Regional Maxima (Kadivar et al. 2026)
+    dist_trans = cv2.distanceTransform(cells_binary, cv2.DIST_L2, 5)
+    max_d = dist_trans.max()
+    if max_d == 0:
+        return [], np.zeros((h, w), dtype=np.uint8), fov_mask
+
+    # Regional peak finding: Local dilation finds peaks without being suppressed by distant clumps
+    peak_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    local_max = cv2.dilate(dist_trans, peak_kernel)
+    peaks = (dist_trans == local_max) & (dist_trans >= 3.0) & (cells_binary == 255)
+    sure_fg = cv2.dilate(peaks.astype(np.uint8) * 255, k3, iterations=1)
+
+    # Unknown boundary region
+    sure_bg = cv2.dilate(cells_binary, k3, iterations=2)
+    unknown = cv2.subtract(sure_bg, sure_fg)
+
+    # Connected component labelling for watershed seeds
+    _, markers = cv2.connectedComponents(sure_fg)
+    markers = markers + 1
+    markers[unknown == 255] = 0
+
+    # Apply watershed
+    markers = cv2.watershed(img_bgr, markers)
+
+    # 7. Extract individual cell contours from watershed basins
+    valid_contours = []
+    cell_mask = np.zeros((h, w), dtype=np.uint8)
+
+    unique_labels = np.unique(markers)
+    for label in unique_labels:
+        if label <= 1:
+            continue  # Background (1) or watershed boundary (-1)
+            
+        region_mask = (markers == label).astype(np.uint8)
+        cnts, _ = cv2.findContours(region_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not cnts:
+            continue
+            
+        c = max(cnts, key=cv2.contourArea)
+        area = cv2.contourArea(c)
+        
+        if min_area <= area <= max_area:
+            bx, by, bw, bh = cv2.boundingRect(c)
+            # Exclude border artifacts
+            if bx > 2 and by > 2 and (bx + bw) < (w - 2) and (by + bh) < (h - 2):
+                valid_contours.append(c)
+                cv2.drawContours(cell_mask, [c], -1, 255, -1)
+
+    return valid_contours, cell_mask, fov_mask
