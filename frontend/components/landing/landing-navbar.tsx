@@ -7,6 +7,8 @@ import { RippleButton } from "@/components/magicui/ripple-button";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
 import { InteractiveHoverButton } from "@/components/magicui/interactive-hover-button";
 
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+
 interface LandingNavbarProps {
   onOpenAuth: (mode: "login" | "register") => void;
   onLaunchStudio: () => void;
@@ -19,8 +21,21 @@ export const LandingNavbar = ({
   const [session, setSession] = useState<{ name: string; avatar?: string } | null>(null);
 
   useEffect(() => {
-    const checkSession = () => {
+    const checkSession = async () => {
       try {
+        if (isSupabaseConfigured) {
+          const { data } = await supabase.auth.getSession();
+          if (data?.session?.user) {
+            const meta = data.session.user.user_metadata || {};
+            const userSession = {
+              name: meta.full_name || data.session.user.email?.split("@")[0] || "User",
+              avatar: meta.avatar_url || "/avatars/scientist.jpg",
+            };
+            setSession(userSession);
+            localStorage.setItem("clinical_session", JSON.stringify(userSession));
+            return;
+          }
+        }
         const stored = localStorage.getItem("clinical_session");
         if (stored) {
           setSession(JSON.parse(stored));
@@ -36,7 +51,10 @@ export const LandingNavbar = ({
     return () => window.removeEventListener("storage", checkSession);
   }, []);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut();
+    }
     localStorage.removeItem("clinical_session");
     setSession(null);
   };

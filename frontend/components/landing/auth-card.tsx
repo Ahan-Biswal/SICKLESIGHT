@@ -73,7 +73,7 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
     try {
       if (isSupabaseConfigured) {
         if (mode === "register") {
-          const { error } = await supabase.auth.signUp({
+          const { data, error } = await supabase.auth.signUp({
             email,
             password,
             options: {
@@ -86,26 +86,44 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
             },
           });
           if (error) throw error;
+          if (data.session && data.user) {
+            localStorage.setItem(
+              "clinical_session",
+              JSON.stringify({
+                id: data.user.id,
+                email: data.user.email || email,
+                name: fullName || email.split("@")[0],
+                organization: organization || "SickleSight Studio",
+                avatar: selectedAvatar.url,
+              })
+            );
+            window.dispatchEvent(new Event("storage"));
+            router.push("/studio");
+            return;
+          }
           setMessage({
             type: "success",
-            text: "Account registered! Check email or sign in below.",
+            text: "Account registered! You can now sign in below.",
           });
           setMode("login");
         } else {
-          const { error } = await supabase.auth.signInWithPassword({
+          const { data, error } = await supabase.auth.signInWithPassword({
             email,
             password,
           });
           if (error) throw error;
+          const meta = data.user?.user_metadata || {};
           localStorage.setItem(
             "clinical_session",
             JSON.stringify({
-              email,
-              name: email.split("@")[0],
-              organization: organization || "SickleSight Studio",
-              avatar: selectedAvatar.url,
+              id: data.user?.id,
+              email: data.user?.email || email,
+              name: meta.full_name || email.split("@")[0],
+              organization: meta.organization || "SickleSight Studio",
+              avatar: meta.avatar_url || selectedAvatar.url,
             })
           );
+          window.dispatchEvent(new Event("storage"));
           router.push("/studio");
         }
       } else {
