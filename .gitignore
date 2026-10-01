@@ -64,6 +64,7 @@ data/*.parquet
 # Model Weights & Binaries (Keep models/ directory structure via .gitkeep)
 models/*.pth
 models/*.joblib
+!models/calibrated_sca_classifier.joblib
 
 # Internal Agent / Assistant Configuration
 .agents/
