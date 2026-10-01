@@ -28,6 +28,7 @@ export interface HematologyMetrics {
   mean_aspect_ratio: number;
   std_aspect_ratio: number;
   anisocytosis_index: number;
+  elliptocyte_count?: number;
 }
 
 export interface ReferenceRanges {

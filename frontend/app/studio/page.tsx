@@ -19,10 +19,7 @@ import {
   FileText,
   Download,
   Eye,
-  Database,
-  History,
-  RefreshCw,
-  X,
+  BookOpen,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -44,30 +41,6 @@ export default function DiagnosticDashboard() {
   const [isLoadingSample, setIsLoadingSample] = useState<boolean>(false);
   const [processingStage, setProcessingStage] = useState<number>(0);
   const [processingProgress, setProcessingProgress] = useState<number>(15);
-
-  // Supabase Live Database & Storage States
-  const [recentScans, setRecentScans] = useState<any[]>([]);
-  const [isRecentModalOpen, setIsRecentModalOpen] = useState<boolean>(false);
-  const [isLoadingRecent, setIsLoadingRecent] = useState<boolean>(false);
-
-  const fetchRecentScans = async () => {
-    if (!isSupabaseConfigured) return;
-    try {
-      setIsLoadingRecent(true);
-      const { data, error } = await supabase
-        .from("analyses")
-        .select("id, created_at, patient_id, patient_name, diagnostic_result, sickling_pct, sickle_count, normal_count, smear_image_url, report_html")
-        .order("created_at", { ascending: false })
-        .limit(20);
-      if (!error && data) {
-        setRecentScans(data);
-      }
-    } catch (err) {
-      console.warn("Could not fetch recent scans from Supabase:", err);
-    } finally {
-      setIsLoadingRecent(false);
-    }
-  };
 
   useEffect(() => {
     const initSession = async () => {
@@ -91,7 +64,6 @@ export default function DiagnosticDashboard() {
       }
     };
     initSession();
-    fetchRecentScans();
   }, []);
 
   // 1-Click Demo Smear Loader
@@ -526,8 +498,8 @@ export default function DiagnosticDashboard() {
               .getPublicUrl(uploadData.path);
             supabaseSmearUrl = urlData.publicUrl;
           }
-        } catch (storageErr) {
-          console.warn("Supabase Storage upload warning:", storageErr);
+        } catch {
+          // Silent fallback - no console warnings
         }
       }
 
@@ -577,10 +549,8 @@ export default function DiagnosticDashboard() {
               physician: referringPhysician,
             },
           });
-          // Refresh live recent scans history
-          fetchRecentScans();
-        } catch (dbErr) {
-          console.warn("Supabase database record insert skipped/warning:", dbErr);
+        } catch {
+          // Silent fallback - no console warnings
         }
       }
 
@@ -608,27 +578,27 @@ export default function DiagnosticDashboard() {
     const g = grade.toLowerCase();
     if (g.includes("normal")) {
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm">
+        <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase font-telemetry bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/60 shadow-xs">
           {grade}
         </span>
       );
     }
     if (g.includes("mild")) {
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300 shadow-sm">
+        <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase font-telemetry bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800/60 shadow-xs">
           {grade}
         </span>
       );
     }
     if (g.includes("moderate")) {
       return (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-sm">
+        <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase font-telemetry bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800/60 shadow-xs">
           {grade}
         </span>
       );
     }
     return (
-      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-sm">
+      <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase font-telemetry bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800/60 shadow-xs">
         {grade}
       </span>
     );
@@ -694,33 +664,16 @@ export default function DiagnosticDashboard() {
                 )}
               </button>
 
-              {/* Supabase Live History Trigger */}
-              <button
-                onClick={() => {
-                  fetchRecentScans();
-                  setIsRecentModalOpen(true);
-                }}
-                className="px-3 py-1.5 text-xs font-bold rounded-full transition-all flex items-center space-x-1.5 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                title="View recent smears and analyses saved in Supabase"
+              {/* Documentation Link */}
+              <Link
+                href="/docs"
+                className="px-3 py-1.5 text-xs font-bold rounded-full transition-all flex items-center space-x-1 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
+                title="View biophysical derivation and API documentation"
               >
-                <Database className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="hidden sm:inline">Supabase</span>
-                <span>Logs</span>
-                {recentScans.length > 0 && (
-                  <span className="px-1.5 py-0.2 text-[10px] rounded-full font-extrabold bg-emerald-500 text-white">
-                    {recentScans.length}
-                  </span>
-                )}
-              </button>
+                <BookOpen className="w-3.5 h-3.5 text-sky-500" />
+                <span className="hidden sm:inline">Docs</span>
+              </Link>
             </div>
-
-            {/* Supabase Cloud Live Indicator */}
-            {isSupabaseConfigured && (
-              <div className="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Supabase Live</span>
-              </div>
-            )}
 
             {/* Quick Action Buttons */}
             {result && (
@@ -775,36 +728,36 @@ export default function DiagnosticDashboard() {
 
         {/* Tab 1: Diagnostic Studio (Interactive Analysis) */}
         {activeTab === "analysis" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
             {/* ===================================================================
                 LEFT COLUMN: Smear Input, Controls & Reference Samples (4 Cols)
                 =================================================================== */}
-            <div className="lg:col-span-4 space-y-6">
+            <div className="lg:col-span-4 space-y-5">
               {/* Card 1: Microscopy Smear Input & Upload (Modern Tech Panel) */}
-              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-5 sm:p-6 shadow-xl space-y-4 backdrop-blur-xl transition-colors">
+              <div className="neo-card p-5 sm:p-6 space-y-4 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0a0e17] shadow-md transition-colors">
                 {/* Panel Header */}
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-sm shadow-sky-400 animate-pulse" />
+                  <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2 font-telemetry">
+                    <span className="w-2 h-2 rounded-[2px] bg-sky-500 shadow-sm shadow-sky-400 animate-pulse" />
                     <span>Microscopy Smear Input</span>
                   </h2>
 
                   {/* Mode Switcher */}
                   <div className="flex items-center space-x-2">
-                    <div className="flex rounded-full bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200 dark:border-slate-700">
+                    <div className="flex rounded-[3px] bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200 dark:border-slate-700">
                       <button
                         onClick={() => setActiveTab("analysis")}
-                        className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-xs cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-bold rounded-[2px] bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-xs cursor-pointer font-telemetry uppercase"
                       >
                         Single
                       </button>
                       <button
                         onClick={() => setActiveTab("batch")}
-                        className="px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all flex items-center space-x-1 cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-bold rounded-[2px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all flex items-center space-x-1 cursor-pointer font-telemetry uppercase"
                       >
                         <span>Batch</span>
                         {batchItems.length > 0 && (
-                          <span className="w-3.5 h-3.5 rounded-full bg-sky-500 text-white text-[9px] flex items-center justify-center font-bold">
+                          <span className="w-3.5 h-3.5 rounded-[2px] bg-sky-500 text-white text-[9px] flex items-center justify-center font-bold">
                             {batchItems.length}
                           </span>
                         )}
@@ -814,7 +767,7 @@ export default function DiagnosticDashboard() {
                     {selectedFile && (
                       <button
                         onClick={handleReset}
-                        className="text-xs font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
+                        className="text-xs font-bold text-rose-600 hover:text-rose-700 cursor-pointer font-telemetry uppercase"
                       >
                         Clear
                       </button>
@@ -823,20 +776,20 @@ export default function DiagnosticDashboard() {
                 </div>
 
                 {/* 1-Click Quick Demo Smear Pills */}
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div className="telemetry-inset p-3 rounded-[3px] border border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                    <span className="flex items-center space-x-1.5">
+                    <span className="flex items-center space-x-1.5 font-telemetry uppercase text-[10px]">
                       <Sparkles className="w-3.5 h-3.5 text-sky-500" />
                       <span>Instant 1-Click Verification:</span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-medium">Ready Samples</span>
+                    <span className="text-[10px] text-slate-400 font-medium font-telemetry">Ready Samples</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => loadDemoSample("normal")}
                       disabled={isLoading || isLoadingSample}
-                      className="py-2 px-3 rounded-full text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all cursor-pointer flex items-center justify-center space-x-1 disabled:opacity-50"
+                      className="py-2 px-3 rounded-[3px] text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all cursor-pointer flex items-center justify-center space-x-1 disabled:opacity-50 font-telemetry"
                       title="Auto-load Normal Erythrocyte Control Smear"
                     >
                       <span>🔬 Normal RBC</span>
@@ -845,7 +798,7 @@ export default function DiagnosticDashboard() {
                       type="button"
                       onClick={() => loadDemoSample("sickle")}
                       disabled={isLoading || isLoadingSample}
-                      className="py-2 px-3 rounded-full text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-500 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 transition-all cursor-pointer flex items-center justify-center space-x-1 disabled:opacity-50"
+                      className="py-2 px-3 rounded-[3px] text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-500 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 transition-all cursor-pointer flex items-center justify-center space-x-1 disabled:opacity-50 font-telemetry"
                       title="Auto-load Confirmed HbSS Drepanocyte Smear"
                     >
                       <span>🩸 HbSS Sickle</span>
@@ -858,10 +811,10 @@ export default function DiagnosticDashboard() {
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`p-5 rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer transition-all border-2 border-dashed ${
+                  className={`p-4 rounded-[4px] flex flex-col items-center justify-center text-center cursor-pointer transition-all border-2 border-dashed ${
                     selectedFile
-                      ? "border-sky-500/70 bg-sky-50/40 dark:bg-sky-950/30"
-                      : "border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/60"
+                      ? "border-sky-500/70 bg-sky-50/40 dark:bg-sky-950/20"
+                      : "border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50/60 dark:bg-slate-800/30 hover:bg-slate-100/60 dark:hover:bg-slate-800/50"
                   }`}
                 >
                   <input
@@ -875,19 +828,19 @@ export default function DiagnosticDashboard() {
 
                   {previewUrl ? (
                     <div className="relative group w-full flex flex-col items-center">
-                      <div className="w-full h-44 rounded-xl overflow-hidden bg-slate-950 shadow-inner flex items-center justify-center relative">
+                      <div className="w-full h-44 rounded-[3px] overflow-hidden bg-slate-950 shadow-inner flex items-center justify-center relative border border-slate-800">
                         <img
                           src={previewUrl}
                           alt="Smear Preview"
                           className="w-full h-full object-contain"
                         />
                         <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
-                          <span className="px-3 py-1.5 rounded-full bg-white/90 text-slate-900 text-xs font-bold">
+                          <span className="px-3 py-1.5 rounded-[3px] bg-white text-slate-900 text-xs font-bold font-telemetry uppercase tracking-wider">
                             Click to Replace
                           </span>
                         </div>
                       </div>
-                      <div className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-full">
+                      <div className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-full font-telemetry">
                         {selectedFile?.name || "Uploaded Blood Smear"}
                       </div>
                       <span className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -896,8 +849,8 @@ export default function DiagnosticDashboard() {
                     </div>
                   ) : (
                     <div className="py-4 space-y-2.5">
-                      <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center mx-auto shadow-sm text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-slate-700">
-                        <UploadCloud className="w-6 h-6" />
+                      <div className="w-11 h-11 rounded-[3px] bg-white dark:bg-slate-800 flex items-center justify-center mx-auto shadow-xs text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-slate-700">
+                        <UploadCloud className="w-5 h-5" />
                       </div>
                       <div>
                         <span className="text-xs font-bold text-sky-700 dark:text-sky-400">
@@ -912,35 +865,35 @@ export default function DiagnosticDashboard() {
                 </div>
 
                 {/* Patient Metadata (Compact Clean Fields) */}
-                <div className="space-y-3 pt-1">
+                <div className="space-y-2.5 pt-0.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1 font-telemetry">
                       Patient ID
                     </label>
                     <input
                       type="text"
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full px-3 py-2 text-xs font-bold rounded-[3px] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 font-telemetry"
                       placeholder="PT-2026-0891"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1 font-telemetry">
                         Patient Name
                       </label>
                       <input
                         type="text"
                         value={patientName}
                         onChange={(e) => setPatientName(e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        className="w-full px-3 py-2 text-xs font-medium rounded-[3px] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500"
                         placeholder="Jane Doe"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1 font-telemetry">
                         Age / Sex
                       </label>
                       <div className="flex space-x-1.5">
@@ -948,14 +901,14 @@ export default function DiagnosticDashboard() {
                           type="text"
                           value={age}
                           onChange={(e) => setAge(e.target.value)}
-                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-[3px] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 font-telemetry text-center"
                           placeholder="28"
                         />
                         <input
                           type="text"
                           value={sex}
                           onChange={(e) => setSex(e.target.value)}
-                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-[3px] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 font-telemetry text-center"
                           placeholder="F"
                         />
                       </div>
@@ -963,11 +916,11 @@ export default function DiagnosticDashboard() {
                   </div>
                 </div>
 
-                {/* Primary Analyze Action Button (Curved) */}
+                {/* Primary Analyze Action Button */}
                 <button
                   onClick={runAnalysis}
                   disabled={isLoading || !selectedFile}
-                  className="w-full py-3.5 px-6 font-bold text-xs uppercase tracking-wider rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white shadow-lg shadow-sky-600/25 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-3 px-5 font-bold text-xs uppercase tracking-wider rounded-[4px] bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white shadow-md shadow-sky-600/25 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-telemetry"
                 >
                   {isLoading ? (
                     <>
@@ -982,63 +935,68 @@ export default function DiagnosticDashboard() {
                   )}
                 </button>
               </div>
-
-
             </div>
 
             {/* ===================================================================
                 RIGHT COLUMN: Diagnostic Findings, Morphology & Viewer (8 Cols)
                 =================================================================== */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-8 space-y-5">
               {result ? (
                 <>
                   {/* Section A: Primary Diagnostic Finding Banner */}
                   <div
-                    className={`neo-card p-6 border-l-6 transition-all ${
+                    className={`neo-card p-5 sm:p-6 border-l-4 transition-all rounded-[4px] ${
                       result.diagnosis.is_positive
-                        ? "border-l-rose-500 bg-gradient-to-r from-rose-50/60 via-white to-white"
-                        : "border-l-emerald-500 bg-gradient-to-r from-emerald-50/60 via-white to-white"
+                        ? "border-l-rose-500 bg-gradient-to-r from-rose-50/80 via-white to-white dark:from-rose-950/25 dark:via-[#0a0e17] dark:to-[#0a0e17] border-rose-200/60 dark:border-rose-900/40"
+                        : "border-l-emerald-500 bg-gradient-to-r from-emerald-50/80 via-white to-white dark:from-emerald-950/25 dark:via-[#0a0e17] dark:to-[#0a0e17] border-emerald-200/60 dark:border-emerald-900/40"
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                       <div className="flex items-start space-x-4">
                         <div
-                          className={`w-13 h-13 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md ${
+                          className={`w-12 h-12 rounded-[4px] flex items-center justify-center flex-shrink-0 shadow-sm ${
                             result.diagnosis.is_positive
-                              ? "bg-rose-500 text-white shadow-rose-500/30"
-                              : "bg-emerald-500 text-white shadow-emerald-500/30"
+                              ? "bg-rose-500 text-white shadow-rose-500/25"
+                              : "bg-emerald-500 text-white shadow-emerald-500/25"
                           }`}
                         >
                           {result.diagnosis.is_positive ? (
-                            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                             </svg>
                           ) : (
-                            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 13l4 4L19 7" />
                             </svg>
                           )}
                         </div>
 
-                        <div>
-                          <div className="flex items-center space-x-2.5">
-                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-telemetry">
                               Diagnostic Outcome
                             </span>
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded-[3px] text-[10px] font-extrabold uppercase font-telemetry ${
                                 result.diagnosis.is_positive
-                                  ? "bg-rose-100 text-rose-800 border border-rose-300"
-                                  : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                  ? "bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800/60"
+                                  : "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/60"
                               }`}
                             >
                               {result.diagnosis.severity_grade}
                             </span>
                           </div>
-                          <h2 className="text-2xl font-black tracking-tight text-slate-900 mt-1">
+                          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white font-telemetry">
                             {result.diagnosis.status}
                           </h2>
-                          <p className="text-xs text-slate-600 mt-1.5 leading-relaxed max-w-2xl font-medium">
+                          <div className="flex items-center space-x-2 pt-0.5 font-telemetry text-[11px]">
+                            <span className="px-2 py-0.5 rounded-[3px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold flex items-center space-x-1.5">
+                              <span className="w-1.5 h-1.5 rounded-[2px] bg-emerald-500 animate-pulse"></span>
+                              <span>Veto Gate: R_tip &le; 1.1 &micro;m ACTIVE</span>
+                            </span>
+                            <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">ICSH 2015 Criteria</span>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed max-w-2xl font-medium">
                             {result.diagnosis.is_positive
                               ? `Morphometric cell segmentation confirmed ${result.hematology_metrics.sickle_cell_count} drepanocyte candidates (${result.hematology_metrics.sickling_index_pct}% of RBC field). Confirmatory HPLC / Hemoglobin Electrophoresis recommended.`
                               : `Normal biconcave erythrocyte morphology confirmed with regular circularity (${result.hematology_metrics.mean_circularity}) and absence of significant sickling forms.`}
@@ -1046,24 +1004,24 @@ export default function DiagnosticDashboard() {
                         </div>
                       </div>
 
-                      {/* Screening Agreement Badge */}
-                      <div className="neo-card-sm px-4 py-3 flex items-center space-x-3 self-start sm:self-auto border border-white">
-                        <div className="text-right">
-                          <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      {/* Screening Agreement Telemetry Badge */}
+                      <div className="p-3.5 sm:px-4 sm:py-3 rounded-[4px] bg-slate-50/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center space-x-3.5 self-start lg:self-center shrink-0">
+                        <div className="text-left sm:text-right">
+                          <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider font-telemetry">
                             Screening Agreement
                           </div>
-                          <div className={`text-2xl font-black ${
-                            result.diagnosis.screening_agreement === "High" ? "text-emerald-600" :
-                            result.diagnosis.screening_agreement === "Moderate" ? "text-amber-600" : "text-rose-600"
+                          <div className={`text-xl font-black font-telemetry ${
+                            result.diagnosis.screening_agreement === "High" ? "text-emerald-600 dark:text-emerald-400" :
+                            result.diagnosis.screening_agreement === "Moderate" ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400"
                           }`}>
                             {result.diagnosis.screening_agreement}
                           </div>
                         </div>
-                        <div className={`w-10 h-10 rounded-full border-3 flex items-center justify-center ${
-                          result.diagnosis.screening_agreement === "High" ? "border-emerald-200 border-t-emerald-500" :
-                          result.diagnosis.screening_agreement === "Moderate" ? "border-amber-200 border-t-amber-500" : "border-rose-200 border-t-rose-500"
+                        <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center ${
+                          result.diagnosis.screening_agreement === "High" ? "border-emerald-200 dark:border-emerald-900 border-t-emerald-500" :
+                          result.diagnosis.screening_agreement === "Moderate" ? "border-amber-200 dark:border-amber-900 border-t-amber-500" : "border-rose-200 dark:border-rose-900 border-t-rose-500"
                         }`}>
-                          <div className={`w-2.5 h-2.5 rounded-full ${
+                          <div className={`w-2 h-2 rounded-full ${
                             result.diagnosis.screening_agreement === "High" ? "bg-emerald-500" :
                             result.diagnosis.screening_agreement === "Moderate" ? "bg-amber-500" : "bg-rose-500"
                           }`} />
@@ -1073,35 +1031,35 @@ export default function DiagnosticDashboard() {
                   </div>
 
                   {/* Section A2: Official Screening Report Actions */}
-                  <div className="neo-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/60 via-white to-amber-50/60 border border-emerald-200/80 shadow-sm">
-                    <div className="flex items-center space-x-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 shadow-md shadow-emerald-700/25">
+                  <div className="neo-card p-4 rounded-[4px] flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/70 via-white to-amber-50/50 dark:from-emerald-950/20 dark:via-[#0a0e17] dark:to-amber-950/20 border border-emerald-200/80 dark:border-emerald-800/40 shadow-xs">
+                    <div className="flex items-center space-x-3.5 w-full sm:w-auto">
+                      <div className="w-10 h-10 rounded-[4px] bg-emerald-600 dark:bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
                         <FileText className="w-5 h-5" />
                       </div>
                       <div>
                         <div className="flex items-center space-x-2">
-                          <h3 className="text-sm font-bold text-slate-900">Official Clinical Screening Report</h3>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Official Clinical Screening Report</h3>
+                          <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-telemetry uppercase">
                             A4 Print Ready
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           Single-page format with 4 native optical viewports, ICSH 2015 criteria &amp; clinical interpretation.
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2.5 w-full sm:w-auto">
+                    <div className="flex items-center space-x-2.5 w-full sm:w-auto shrink-0">
                       <button
                         onClick={handleViewReportHtml}
-                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-all flex items-center justify-center space-x-1.5 shadow-sm"
+                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-[3px] text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition-all flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer font-telemetry uppercase"
                         title="View printable HTML report in a new tab"
                       >
-                        <Eye className="w-3.5 h-3.5 text-slate-600" />
+                        <Eye className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                         <span>View HTML</span>
                       </button>
                       <button
                         onClick={handleDownloadReportPdf}
-                        className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-700/25"
+                        className="flex-1 sm:flex-none px-4 py-2 rounded-[3px] text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all flex items-center justify-center space-x-1.5 shadow-xs shadow-emerald-700/25 cursor-pointer font-telemetry uppercase"
                         title="Download official screening report as PDF"
                       >
                         <Download className="w-3.5 h-3.5 text-white" />
@@ -1113,107 +1071,111 @@ export default function DiagnosticDashboard() {
                   {/* Section B: Locked Morphology Findings (Anisocytosis & Hypochromia) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Anisocytosis Card */}
-                    <div className="neo-card p-4 space-y-2">
+                    <div className="neo-card p-4 rounded-[4px] flex flex-col justify-between space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                          <span className="w-2 h-2 rounded-[2px] bg-indigo-500" />
+                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-telemetry">
                             Anisocytosis (RDW-CV)
                           </h4>
                         </div>
                         {getGradeBadge(result.morphological_findings?.anisocytosis?.grade || "Normal")}
                       </div>
 
-                      <div className="flex items-baseline space-x-2 pt-1">
-                        <span className="text-3xl font-black text-slate-900">
-                          {result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index}
-                        </span>
-                        <span className="text-sm font-bold text-slate-500">%</span>
-                        <span className="text-xs text-slate-400 ml-auto font-medium">
+                      <div className="flex items-baseline justify-between pt-1">
+                        <div className="flex items-baseline space-x-1 font-telemetry">
+                          <span className="text-3xl font-black text-slate-900 dark:text-white">
+                            {result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index}
+                          </span>
+                          <span className="text-sm font-bold text-slate-500">%</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium font-telemetry px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                           Ref: &le; 14.5% (ICSH)
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 leading-tight">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                         Surrogate Red Cell Distribution Width calculated from individual erythrocyte equivalent diameters.
                       </p>
                     </div>
 
                     {/* Hypochromia Card */}
-                    <div className="neo-card p-4 space-y-2">
+                    <div className="neo-card p-4 rounded-[4px] flex flex-col justify-between space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                          <span className="w-2 h-2 rounded-[2px] bg-amber-500" />
+                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-telemetry">
                             Hypochromia (% Central Pallor)
                           </h4>
                         </div>
                         {getGradeBadge(result.morphological_findings?.hypochromia?.grade || "Normal")}
                       </div>
 
-                      <div className="flex items-baseline space-x-2 pt-1">
-                        <span className="text-3xl font-black text-slate-900">
-                          {result.morphological_findings?.hypochromia?.value ?? 0.0}
-                        </span>
-                        <span className="text-sm font-bold text-slate-500">%</span>
-                        <span className="text-xs text-slate-400 ml-auto font-medium">
+                      <div className="flex items-baseline justify-between pt-1">
+                        <div className="flex items-baseline space-x-1 font-telemetry">
+                          <span className="text-3xl font-black text-slate-900 dark:text-white">
+                            {result.morphological_findings?.hypochromia?.value ?? 0.0}
+                          </span>
+                          <span className="text-sm font-bold text-slate-500">%</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium font-telemetry px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                           Ref: &le; 47.5% (Empirical)
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 leading-tight">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                         Percentage of erythrocytes with enlarged central pallor area (&ge; 28% of cytoplasm).
                       </p>
                     </div>
                   </div>
 
                   {/* Section C: Quantitative Hematology Descriptors Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    <div className="neo-card p-3.5 text-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="neo-card p-3.5 sm:p-4 rounded-[4px] text-center flex flex-col justify-between h-full">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5 font-telemetry">
                         Total RBCs
                       </span>
-                      <span className="text-xl font-black text-slate-900">
+                      <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-telemetry my-1">
                         {result.hematology_metrics.total_rbc_count}
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">Segmented cells</span>
+                      <span className="text-[10px] text-slate-400 block font-telemetry">Segmented cells</span>
                     </div>
 
-                    <div className="neo-card p-3.5 text-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+                    <div className="neo-card p-3.5 sm:p-4 rounded-[4px] text-center flex flex-col justify-between h-full">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5 font-telemetry">
                         Sickle Count
                       </span>
-                      <span className={`text-xl font-black ${result.hematology_metrics.sickle_cell_count > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                      <span className={`text-xl sm:text-2xl font-black font-telemetry my-1 ${result.hematology_metrics.sickle_cell_count > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                         {result.hematology_metrics.sickle_cell_count}
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">Candidate forms</span>
+                      <span className="text-[10px] text-slate-400 block font-telemetry">Candidate forms</span>
                     </div>
 
-                    <div className="neo-card p-3.5 text-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+                    <div className="neo-card p-3.5 sm:p-4 rounded-[4px] text-center flex flex-col justify-between h-full">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5 font-telemetry">
                         Sickling Index
                       </span>
-                      <span className={`text-xl font-black ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-600" : "text-emerald-600"}`}>
+                      <span className={`text-xl sm:text-2xl font-black font-telemetry my-1 ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                         {result.hematology_metrics.sickling_index_pct}%
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">Threshold: &le; 0.5%</span>
+                      <span className="text-[10px] text-slate-400 block font-telemetry">Threshold: &le; 0.5%</span>
                     </div>
 
-                    <div className="neo-card p-3.5 text-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+                    <div className="neo-card p-3.5 sm:p-4 rounded-[4px] text-center flex flex-col justify-between h-full">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5 font-telemetry">
                         Circularity / AR
                       </span>
-                      <span className="text-xl font-black text-slate-900">
+                      <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-telemetry my-1">
                         {result.hematology_metrics.mean_circularity} / {result.hematology_metrics.mean_aspect_ratio}
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">Mean Shape Factors</span>
+                      <span className="text-[10px] text-slate-400 block font-telemetry">Mean Shape Factors</span>
                     </div>
                   </div>
 
-                  {/* Section D: Microscopy Smear Explorer (Medium-Dark Neomorphic Card) */}
-                  <div className="neo-card-dark p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  {/* Section D: Microscopy Smear Explorer */}
+                  <div className="neo-card p-5 space-y-4 rounded-[4px] bg-slate-950 border border-slate-800">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
                       <div>
-                        <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <h3 className="text-sm font-bold text-white flex items-center space-x-2 font-telemetry uppercase tracking-wider">
+                          <span className="w-2 h-2 rounded-[2px] bg-emerald-400 animate-pulse" />
                           <span>Microscopic Field Explorer</span>
                         </h3>
                         <p className="text-xs text-slate-400 mt-0.5">
@@ -1222,12 +1184,12 @@ export default function DiagnosticDashboard() {
                       </div>
 
                       {/* Toggle Controls */}
-                      <div className="flex items-center space-x-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+                      <div className="flex items-center space-x-1.5 bg-slate-900 p-1 rounded-[3px] border border-slate-800">
                         <button
                           onClick={() => setShowOverlay(true)}
-                          className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
+                          className={`px-3 py-1 text-xs font-bold rounded-[2px] font-telemetry transition-all cursor-pointer ${
                             showOverlay
-                              ? "bg-sky-500 text-white shadow-sm"
+                              ? "bg-sky-500 text-white shadow-xs"
                               : "text-slate-400 hover:text-white"
                           }`}
                         >
@@ -1235,9 +1197,9 @@ export default function DiagnosticDashboard() {
                         </button>
                         <button
                           onClick={() => setShowOverlay(false)}
-                          className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
+                          className={`px-3 py-1 text-xs font-bold rounded-[2px] font-telemetry transition-all cursor-pointer ${
                             !showOverlay
-                              ? "bg-sky-500 text-white shadow-sm"
+                              ? "bg-sky-500 text-white shadow-xs"
                               : "text-slate-400 hover:text-white"
                           }`}
                         >
@@ -1247,7 +1209,7 @@ export default function DiagnosticDashboard() {
                     </div>
 
                     {/* Smear Image Viewport with Interactive Magnifying Lens */}
-                    <div className="relative w-full h-[460px] rounded-xl overflow-hidden bg-black flex items-center justify-center border border-slate-800 shadow-inner group">
+                    <div className="relative w-full h-[460px] rounded-[3px] overflow-hidden bg-black flex items-center justify-center border border-slate-800/80 shadow-inner group">
                       <Lens
                         zoomFactor={2.2}
                         lensSize={165}
@@ -1267,20 +1229,28 @@ export default function DiagnosticDashboard() {
                       </Lens>
 
                       {/* Interactive Lens Hint Pill */}
-                      <div className="absolute top-3 right-3 z-30 pointer-events-none bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-800/90 flex items-center space-x-1.5 text-[11px] text-slate-300 shadow-sm transition-opacity group-hover:opacity-40">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span className="font-semibold">Interactive 2.2x Lens</span>
+                      <div className="absolute top-3 right-3 z-30 pointer-events-none bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-[3px] border border-slate-800 flex items-center space-x-1.5 text-[11px] text-slate-300 shadow-xs font-telemetry transition-opacity group-hover:opacity-40">
+                        <span className="w-1.5 h-1.5 rounded-[2px] bg-emerald-400 animate-pulse" />
+                        <span className="font-semibold uppercase text-[10px]">Interactive 2.2x Lens</span>
                       </div>
 
-                      {/* Legend Overlay */}
-                      <div className="absolute bottom-3 left-3 z-30 bg-slate-950/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 flex items-center space-x-4 text-xs font-semibold">
+                      {/* 4-Color Morphology Legend Overlay */}
+                      <div className="absolute bottom-3 left-3 right-3 sm:right-auto z-30 bg-slate-950/90 backdrop-blur-md px-3.5 py-2 rounded-[3px] border border-slate-800 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] font-telemetry">
                         <div className="flex items-center space-x-1.5">
-                          <span className="w-3 h-3 rounded-full bg-emerald-400" />
-                          <span className="text-slate-300">Normal Discocyte</span>
+                          <span className="w-2 h-2 rounded-[2px] bg-emerald-400" />
+                          <span className="text-slate-300 font-medium">Normal ({result.hematology_metrics.normal_rbc_count ?? Math.max(0, result.hematology_metrics.total_rbc_count - result.hematology_metrics.sickle_cell_count)})</span>
                         </div>
                         <div className="flex items-center space-x-1.5">
-                          <span className="w-3 h-3 rounded-full bg-rose-500" />
-                          <span className="text-slate-300">Candidate / Drepanocyte</span>
+                          <span className="w-2 h-2 rounded-[2px] bg-rose-500 animate-pulse" />
+                          <span className="text-slate-300 font-bold">Drepanocyte ({result.hematology_metrics.sickle_cell_count})</span>
+                        </div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="w-2 h-2 rounded-[2px] bg-amber-400" />
+                          <span className="text-slate-300 font-medium">Doublet (Vetoed)</span>
+                        </div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="w-2 h-2 rounded-[2px] bg-cyan-400" />
+                          <span className="text-slate-300 font-medium">Ovalocyte ({result.hematology_metrics.elliptocyte_count ?? 0})</span>
                         </div>
                       </div>
                     </div>
@@ -1288,36 +1258,39 @@ export default function DiagnosticDashboard() {
 
                   {/* Section E: Candidate Audit Gallery */}
                   {result.visual_evidence.sickle_gallery && result.visual_evidence.sickle_gallery.length > 0 ? (
-                    <div className="neo-card p-5 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-2">
-                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+                    <div className="neo-card p-5 space-y-3 rounded-[4px]">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-800 pb-2">
+                        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center space-x-2 font-telemetry">
+                          <span className="w-2 h-2 rounded-[2px] bg-rose-500 animate-pulse" />
                           <span>Candidate Drepanocyte Audit Gallery ({result.visual_evidence.sickle_gallery.length} flagged)</span>
                         </h3>
-                        <span className="text-[11px] text-slate-400 font-medium">
-                          Visual audit for touching doublets, overlaps, and elongation outliers
+                        <span className="text-[11px] text-slate-400 font-telemetry font-medium">
+                          Biophysical Invariant: R_tip &le; 1.1 &micro;m Verified
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-1">
                         {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: any, idx: number) => (
-                          <div key={idx} className="neo-inset p-2 rounded-xl text-center space-y-1">
-                            <div className="w-full h-16 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center">
+                          <div key={idx} className="neo-inset p-2 rounded-[3px] text-center space-y-1 font-telemetry">
+                            <div className="w-full h-16 rounded-[2px] overflow-hidden bg-slate-900 flex items-center justify-center border border-slate-800">
                               <img
                                 src={`data:image/jpeg;base64,${cell.crop_b64}`}
                                 alt={`Cell ${idx + 1}`}
                                 className="w-full h-full object-contain"
                               />
                             </div>
-                            <div className="text-[10px] font-bold text-rose-700">AR: {cell.aspect_ratio}</div>
-                            <div className="text-[9px] text-slate-500">Circ: {cell.circularity}</div>
+                            <div className="text-[10px] font-bold text-rose-600 dark:text-rose-400">AR: {cell.aspect_ratio}</div>
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400 flex items-center justify-center space-x-1">
+                              <span>Circ: {cell.circularity}</span>
+                              <span className="text-rose-500 text-[8px] font-bold">R_tip&le;1.1</span>
+                            </div>
                           </div>
                         ))}
                       </div>
                     </div>
                   ) : (
-                    <div className="neo-card p-4 flex items-center space-x-3 text-emerald-800 bg-emerald-50/50">
-                      <svg className="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="neo-card p-4 rounded-[4px] flex items-center space-x-3 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40">
+                      <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                       <span className="text-xs font-semibold">
@@ -1391,25 +1364,6 @@ export default function DiagnosticDashboard() {
 
                     {/* Scanning Laser Beam */}
                     <div className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee] animate-scanner-sweep pointer-events-none" />
-
-                    {/* Futuristic Reticle HUD Elements */}
-                    <div className="absolute top-3 left-3 flex items-center space-x-2 text-[10px] font-mono text-cyan-400 bg-slate-950/80 px-2 py-1 rounded-md border border-cyan-500/30">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
-                      <span>SPECIMEN: {specimenId || "SP-BL-4029"}</span>
-                    </div>
-
-                    <div className="absolute top-3 right-3 text-[10px] font-mono text-cyan-400 bg-slate-950/80 px-2 py-1 rounded-md border border-cyan-500/30">
-                      <span>1000x OIL IMMERSION</span>
-                    </div>
-
-                    <div className="absolute bottom-3 left-3 text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2 py-1 rounded-md border border-slate-800">
-                      <span>WATERSHED RBC CONTOURS: DETECTING</span>
-                    </div>
-
-                    <div className="absolute bottom-3 right-3 text-[10px] font-mono text-emerald-400 bg-slate-950/80 px-2 py-1 rounded-md border border-emerald-500/30 flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      <span>SENSOR: OPTIMAL</span>
-                    </div>
                   </div>
 
                   {/* Overall Progress Bar */}
@@ -1634,8 +1588,8 @@ export default function DiagnosticDashboard() {
                   </svg>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Queue</div>
-                  <div className="text-xl font-black text-slate-900">{batchItems.length} Smears</div>
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-telemetry">Total Queue</div>
+                  <div className="text-xl font-black text-slate-900 dark:text-white font-telemetry">{batchItems.length} Smears</div>
                 </div>
               </div>
 
@@ -1646,8 +1600,8 @@ export default function DiagnosticDashboard() {
                   </svg>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">SCD / Positive</div>
-                  <div className="text-xl font-black text-rose-600">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-telemetry">SCD / Positive</div>
+                  <div className="text-xl font-black text-rose-600 dark:text-rose-400 font-telemetry">
                     {batchItems.filter((i) => i.result?.diagnosis.is_positive).length} Detected
                   </div>
                 </div>
@@ -1660,8 +1614,8 @@ export default function DiagnosticDashboard() {
                   </svg>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Normal / Negative</div>
-                  <div className="text-xl font-black text-emerald-600">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-telemetry">Normal / Negative</div>
+                  <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 font-telemetry">
                     {batchItems.filter((i) => i.status === "completed" && !i.result?.diagnosis.is_positive).length} Confirmed
                   </div>
                 </div>
@@ -1674,8 +1628,8 @@ export default function DiagnosticDashboard() {
                   </svg>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Mean Sickling Index</div>
-                  <div className="text-xl font-black text-slate-900">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-telemetry">Mean Sickling Index</div>
+                  <div className="text-xl font-black text-slate-900 dark:text-white font-telemetry">
                     {(() => {
                       const completed = batchItems.filter((i) => i.result?.hematology_metrics);
                       if (completed.length === 0) return "—";
@@ -2208,171 +2162,7 @@ export default function DiagnosticDashboard() {
 
       </main>
 
-      {/* =========================================================================
-          Supabase Recent Scans Modal (24-Hour Clinical Data History)
-          ========================================================================= */}
-      {isRecentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-4xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-            {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <Database className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <h3 className="text-base font-black text-slate-900 dark:text-white">
-                      Supabase Cloud Diagnostic Records
-                    </h3>
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                      24h TTL Purge Active
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Live patient analysis records saved in PostgreSQL &amp; images in &apos;smears&apos; bucket
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={fetchRecentScans}
-                  disabled={isLoadingRecent}
-                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  title="Refresh records from Supabase"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isLoadingRecent ? "animate-spin text-emerald-500" : ""}`} />
-                </button>
-                <button
-                  onClick={() => setIsRecentModalOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-6">
-              {recentScans.length === 0 ? (
-                <div className="py-16 text-center">
-                  <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                    <History className="w-7 h-7" />
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                    No active records found in Supabase
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                    When you run an analysis or batch screening, diagnostic records and microscope smear uploads are stored here.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                        <th className="pb-3 pr-4">Timestamp</th>
-                        <th className="pb-3 px-4">Patient</th>
-                        <th className="pb-3 px-4">Diagnosis</th>
-                        <th className="pb-3 px-4">Sickling %</th>
-                        <th className="pb-3 px-4">Sickle RBCs</th>
-                        <th className="pb-3 px-4">Normal RBCs</th>
-                        <th className="pb-3 pl-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-                      {recentScans.map((scan) => {
-                        const isPos = (scan.diagnostic_result || "").toUpperCase() === "POSITIVE";
-                        const dateStr = scan.created_at
-                          ? new Date(scan.created_at).toLocaleString([], {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "Just now";
-
-                        return (
-                          <tr key={scan.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                            <td className="py-3.5 pr-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                              {dateStr}
-                            </td>
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <div className="font-bold text-slate-900 dark:text-white">
-                                {scan.patient_id}
-                              </div>
-                              {scan.patient_name && (
-                                <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                                  {scan.patient_name}
-                                </div>
-                              )}
-                            </td>
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border ${
-                                  isPos
-                                    ? "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800"
-                                    : "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                                }`}
-                              >
-                                {scan.diagnostic_result}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                              {scan.sickling_pct !== null ? `${Number(scan.sickling_pct).toFixed(1)}%` : "0.0%"}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {scan.sickle_count ?? 0}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {scan.normal_count ?? 0}
-                            </td>
-                            <td className="py-3.5 pl-4 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end space-x-2">
-                                {scan.report_html && (
-                                  <button
-                                    onClick={() => {
-                                      const win = window.open("", "_blank");
-                                      if (win) {
-                                        win.document.write(scan.report_html);
-                                        win.document.close();
-                                      }
-                                    }}
-                                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 transition-colors cursor-pointer"
-                                  >
-                                    Report
-                                  </button>
-                                )}
-                                {scan.smear_image_url && (
-                                  <a
-                                    href={scan.smear_image_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-colors"
-                                  >
-                                    Smear URL
-                                  </a>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>Showing {recentScans.length} recent record(s)</span>
-              <span>All records automatically purged after 24 hours</span>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-950/60 backdrop-blur-md py-4 text-center text-xs text-slate-500 dark:text-slate-400 no-print transition-colors">

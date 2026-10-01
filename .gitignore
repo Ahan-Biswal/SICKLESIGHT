@@ -35,6 +35,8 @@ frontend/.next/
 frontend/out/
 *.tsbuildinfo
 next-env.d.ts
+*.tgz
+frontend/package/
 
 # OS & Environment
 .DS_Store

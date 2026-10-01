@@ -22,15 +22,15 @@ export const LandingFooter = () => {
           Research & Clinical Screening Platform. Morphology classifications must be verified by licensed pathologists.
         </p>
 
-        <div className="flex items-center space-x-4 text-[11px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
+        <div className="flex items-center space-x-5 text-[11px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider font-telemetry">
+          <Link href="/docs" className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
+            Documentation
+          </Link>
           <Link href="/studio" className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
             Diagnostic Studio
           </Link>
           <a href="#login" className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
-            Sign In
-          </a>
-          <a href="#register" className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
-            Register
+            Credentials
           </a>
         </div>
       </div>

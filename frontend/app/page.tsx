@@ -6,7 +6,7 @@ import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { HeroSection } from "@/components/landing/hero-section";
 import { AuthModal } from "@/components/landing/auth-modal";
 import { LandingFooter } from "@/components/landing/landing-footer";
-import { DotPattern } from "@/components/magicui/dot-pattern";
+import { DynamicBackground } from "@/components/landing/dynamic-background";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -37,9 +37,9 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-sky-500 selection:text-white transition-colors duration-200">
-      {/* Option 2: Magic UI Dot Pattern */}
-      <DotPattern />
+    <div className="min-h-screen relative flex flex-col justify-between bg-transparent text-slate-900 dark:text-slate-100 selection:bg-sky-500 selection:text-white transition-colors duration-200">
+      {/* Theme-Adaptive Background: LiquidWave (Light Mode) & Vortex (Dark Mode) */}
+      <DynamicBackground />
 
       {/* Top Navbar */}
 

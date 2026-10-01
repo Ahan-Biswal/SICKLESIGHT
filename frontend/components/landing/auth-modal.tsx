@@ -17,14 +17,17 @@ import { Label } from "@/components/ui/label";
 import { ShineBorder } from "@/registry/magicui/shine-border";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
-export const AVATARS = [
-  { id: "avatar-1", name: "Professor Quirk (Wild Scientist)", url: "/avatars/scientist.jpg" },
-  { id: "avatar-2", name: "Nurse Sparkle (Cheerful Medic)", url: "/avatars/nurse.jpg" },
-  { id: "avatar-3", name: "Beep-Boop (Cyber Assistant)", url: "/avatars/robot.jpg" },
-  { id: "avatar-4", name: "Detective Whiskers (Inspector Meow)", url: "/avatars/cat.jpg" },
-  { id: "avatar-5", name: "Cosmo Astra (Space Explorer)", url: "/avatars/alien.jpg" },
-  { id: "avatar-6", name: "Panda Beats (Headphone Hero)", url: "/avatars/panda.jpg" },
+export const CLINICAL_ROLES = [
+  { id: "role-1", name: "Dr. Principal Hematologist", code: "PH", badge: "Diagnostic Lead", role: "Principal Hematologist", url: "/roles/hematologist.svg" },
+  { id: "role-2", name: "Dr. Senior Cytopathologist", code: "SC", badge: "Morphology Specialist", role: "Senior Cytopathologist", url: "/roles/cytopathologist.svg" },
+  { id: "role-3", name: "Clinical Fellow (Heme/Onc)", code: "CF", badge: "Pathology Fellow", role: "Clinical Fellow", url: "/roles/fellow.svg" },
+  { id: "role-4", name: "Laboratory Director", code: "LD", badge: "ICSH Quality Oversight", role: "Laboratory Director", url: "/roles/director.svg" },
+  { id: "role-5", name: "Biomedical ML Scientist", code: "MS", badge: "Computer Vision Lead", role: "Biomedical ML Scientist", url: "/roles/scientist.svg" },
+  { id: "role-6", name: "Clinical Operator", code: "CO", badge: "Point-of-Care Triage", role: "Clinical Operator", url: "/roles/operator.svg" },
 ];
+
+// Backward-compatible alias
+export const AVATARS = CLINICAL_ROLES;
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -39,7 +42,7 @@ export const AuthModal = ({
 }: AuthModalProps) => {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">(defaultMode);
-  const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0]);
+  const [selectedRole, setSelectedRole] = useState(CLINICAL_ROLES[0]);
 
   // Form states
   const [email, setEmail] = useState("");
@@ -82,8 +85,9 @@ export const AuthModal = ({
               data: {
                 full_name: fullName,
                 organization: organization,
-                avatar_url: selectedAvatar.url,
-                avatar_id: selectedAvatar.id,
+                avatar_url: selectedRole.url,
+                avatar_id: selectedRole.id,
+                clinical_role: selectedRole.role,
               },
             },
           });
@@ -95,8 +99,9 @@ export const AuthModal = ({
                 id: data.user.id,
                 email: data.user.email || email,
                 name: fullName || email.split("@")[0],
-                organization: organization || "SickleSight Studio",
-                avatar: selectedAvatar.url,
+                organization: organization || "SickleSight Clinical Lab",
+                avatar: selectedRole.url,
+                role: selectedRole.role,
               })
             );
             window.dispatchEvent(new Event("storage"));
@@ -106,7 +111,7 @@ export const AuthModal = ({
           }
           setMessage({
             type: "success",
-            text: "Account registered! You can now sign in below.",
+            text: "Credential registered! You can now sign in below.",
           });
           setMode("login");
         } else {
@@ -122,8 +127,9 @@ export const AuthModal = ({
               id: data.user?.id,
               email: data.user?.email || email,
               name: meta.full_name || email.split("@")[0],
-              organization: meta.organization || "SickleSight Studio",
-              avatar: meta.avatar_url || selectedAvatar.url,
+              organization: meta.organization || "SickleSight Clinical Lab",
+              avatar: meta.avatar_url || selectedRole.url,
+              role: meta.clinical_role || selectedRole.role,
             })
           );
           window.dispatchEvent(new Event("storage"));
@@ -135,9 +141,10 @@ export const AuthModal = ({
         localStorage.setItem(
           "clinical_session",
           JSON.stringify({
-            name: fullName || selectedAvatar.name.split(" (")[0],
-            organization: organization || "SickleSight Workspace",
-            avatar: selectedAvatar.url,
+            name: fullName || selectedRole.name,
+            organization: organization || "Clinical Pathology Suite",
+            avatar: selectedRole.url,
+            role: selectedRole.role,
           })
         );
         onClose();
@@ -157,9 +164,10 @@ export const AuthModal = ({
     localStorage.setItem(
       "clinical_session",
       JSON.stringify({
-        name: selectedAvatar.name.split(" (")[0],
-        organization: "Guest Workspace",
-        avatar: selectedAvatar.url,
+        name: "Clinical Operator (Demo)",
+        organization: "SickleSight Diagnostic Lab",
+        avatar: selectedRole.url,
+        role: "Clinical Operator",
       })
     );
     onClose();
@@ -258,48 +266,48 @@ export const AuthModal = ({
 
             <form id="modal-auth-form" onSubmit={handleSubmit}>
               <div className="grid gap-3">
-                {/* Avatar Selection Grid (Registration Only) */}
+                {/* Clinical Credential / Role Selector (Registration Only) */}
                 {mode === "register" && (
                   <div className="grid gap-1.5">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-bold uppercase tracking-wider">
-                        Choose Avatar
+                      <Label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Clinical Role
                       </Label>
-                      <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold uppercase">
-                        Select
+                      <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold uppercase font-telemetry">
+                        Select Credential
                       </span>
                     </div>
-                    <div className="grid grid-cols-6 gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700">
-                      {AVATARS.map((avatar) => {
-                        const isSelected = selectedAvatar.id === avatar.id;
+                    <div className="grid grid-cols-2 gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 max-h-40 overflow-y-auto">
+                      {CLINICAL_ROLES.map((role) => {
+                        const isSelected = selectedRole.id === role.id;
                         return (
                           <button
-                            key={avatar.id}
+                            key={role.id}
                             type="button"
-                            onClick={() => setSelectedAvatar(avatar)}
-                            title={avatar.name}
-                            className={`relative aspect-square rounded-full overflow-hidden border-2 transition-all p-0 cursor-pointer ${
+                            onClick={() => setSelectedRole(role)}
+                            className={`p-2 rounded-lg text-left border transition-all cursor-pointer flex items-center space-x-2.5 ${
                               isSelected
-                                ? "border-sky-500 ring-2 ring-sky-400 ring-offset-1 scale-105"
-                                : "border-transparent opacity-70 hover:opacity-100 hover:scale-105"
+                                ? "bg-sky-500/10 border-sky-500 ring-1 ring-sky-500"
+                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600"
                             }`}
                           >
-                            <img
-                              src={avatar.url}
-                              alt={avatar.name}
-                              className="w-full h-full object-cover rounded-full"
-                            />
-                            {isSelected && (
-                              <div className="absolute inset-0 bg-sky-600/30 flex items-center justify-center rounded-full">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-white drop-shadow-sm" />
-                              </div>
-                            )}
+                            <span className="w-7 h-7 rounded-md bg-sky-500/20 text-sky-600 dark:text-sky-400 font-telemetry font-bold text-xs flex items-center justify-center shrink-0">
+                              {role.code}
+                            </span>
+                            <div className="overflow-hidden">
+                              <p className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                                {role.role}
+                              </p>
+                              <p className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                                {role.badge}
+                              </p>
+                            </div>
                           </button>
                         );
                       })}
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                      Selected: <span className="font-bold text-slate-800 dark:text-slate-200">{selectedAvatar.name}</span>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate font-telemetry">
+                      Assigned: <span className="font-bold text-slate-900 dark:text-slate-200">{selectedRole.role}</span> ({selectedRole.badge})
                     </p>
                   </div>
                 )}

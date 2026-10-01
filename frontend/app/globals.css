@@ -2,308 +2,251 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-
-  :root {
-    --neo-bg: #edf2f7;
-    --neo-bg-subtle: #f4f7fb;
-    --neo-card: #f0f4f9;
-    --neo-shadow-dark: rgba(163, 177, 198, 0.42);
-    --neo-shadow-light: rgba(255, 255, 255, 0.95);
-    --neo-inset-dark: rgba(163, 177, 198, 0.35);
-    --neo-inset-light: rgba(255, 255, 255, 0.9);
-    
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --text-subtle: #94a3b8;
-
-    --brand-cyan: #0284c7;
-    --brand-emerald: #059669;
-    --brand-rose: #e11d48;
-    --brand-amber: #d97706;
-    --brand-indigo: #4f46e5;
-  }
-
-  body {
-    background-color: #f8fafc;
-    color: var(--text-main);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Oxygen, Ubuntu, Cantarell, sans-serif;
-    min-height: 100vh;
-    margin: 0;
-    padding: 0;
-    overflow-x: hidden;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-
-  .dark body {
-    background-color: #020617;
-    color: #f8fafc;
-  }
-}
-
-/* =========================================================================
-   Neomorphism Design Tokens & Utility Classes
-   ========================================================================= */
-
-/* Raised Surface / Card */
-.neo-card {
-  background: var(--neo-card);
-  border-radius: 20px;
-  box-shadow: 8px 8px 20px var(--neo-shadow-dark), -8px -8px 20px var(--neo-shadow-light);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-}
-
-.dark .neo-card {
-  background: #0f172a;
-  border-color: #1e293b;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-}
-
-.neo-card-sm {
-  background: var(--neo-card);
-  border-radius: 14px;
-  box-shadow: 5px 5px 12px var(--neo-shadow-dark), -5px -5px 12px var(--neo-shadow-light);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-}
-
-.dark .neo-card-sm {
-  background: #0f172a;
-  border-color: #1e293b;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-}
-
-/* Inset / Pressed Surface (Inputs, Dropzones, Troughs) */
-.neo-inset {
-  background: #e8eef5;
-  border-radius: 14px;
-  box-shadow: inset 3px 3px 7px var(--neo-inset-dark), inset -3px -3px 7px var(--neo-inset-light);
-  border: 1px solid rgba(203, 213, 225, 0.3);
-}
-
-.dark .neo-inset {
-  background: #090d16;
-  border-color: #1e293b;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-
-.neo-inset-sm {
-  background: #e8eef5;
-  border-radius: 10px;
-  box-shadow: inset 2px 2px 5px var(--neo-inset-dark), inset -2px -2px 5px var(--neo-inset-light);
-}
-
-.dark .neo-inset-sm {
-  background: #090d16;
-  border-color: #1e293b;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
-}
-
-/* Tactile Interactive Buttons */
-.neo-btn {
-  background: var(--neo-card);
-  border-radius: 12px;
-  box-shadow: 4px 4px 10px var(--neo-shadow-dark), -4px -4px 10px var(--neo-shadow-light);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
-}
-
-.dark .neo-btn {
-  background: #1e293b;
-  border-color: #334155;
-  color: #f8fafc;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-.neo-btn:hover {
-  box-shadow: 2px 2px 6px var(--neo-shadow-dark), -2px -2px 6px var(--neo-shadow-light);
-  transform: translateY(-1px);
-}
-
-.neo-btn:active, .neo-btn-active {
-  box-shadow: inset 3px 3px 6px var(--neo-inset-dark), inset -3px -3px 6px var(--neo-inset-light) !important;
-  transform: translateY(0) !important;
-}
-
-/* Bright Vibrant Action Buttons */
-.neo-btn-primary {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4), 4px 4px 10px var(--neo-shadow-dark);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
-}
-
-.neo-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.55), 2px 2px 6px var(--neo-shadow-dark);
-  transform: translateY(-1.5px);
-}
-
-.neo-btn-primary:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-/* Medium Dark Palette Panel (For Microscopy Smear Viewport & High-Contrast Displays) */
-.neo-card-dark {
-  background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
-  border-radius: 20px;
-  box-shadow: 8px 8px 24px var(--neo-shadow-dark), -8px -8px 20px var(--neo-shadow-light);
-  border: 1px solid rgba(51, 65, 85, 0.5);
-  color: #f8fafc;
-}
-
-/* Neomorphic Status Badges */
-.neo-badge-positive {
-  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
-  border: 1px solid #fecdd3;
-  color: #be123c;
-  box-shadow: 3px 3px 8px rgba(244, 63, 94, 0.15), -3px -3px 8px rgba(255, 255, 255, 0.9);
-}
-
-.neo-badge-negative {
-  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-  border: 1px solid #bbf7d0;
-  color: #15803d;
-  box-shadow: 3px 3px 8px rgba(16, 185, 129, 0.15), -3px -3px 8px rgba(255, 255, 255, 0.9);
-}
-
-.neo-badge-neutral {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #334155;
-  box-shadow: 2px 2px 6px var(--neo-shadow-dark), -2px -2px 6px var(--neo-shadow-light);
-}
-
-/* Custom Clean Scrollbars */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Animations */
-@keyframes pulseSubtle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.88; transform: scale(1.015); }
-}
-
-.animate-pulse-subtle {
-  animation: pulseSubtle 2.5s infinite ease-in-out;
-}
-
 @keyframes border-beam {
   100% {
     offset-distance: 100%;
   }
 }
 
-.animate-border-beam {
-  animation: border-beam var(--duration, 12s) infinite linear;
+@theme {
+  --animate-border-beam: border-beam calc(var(--duration) * 1s) infinite linear;
 }
 
-@keyframes ripple {
-  0% {
-    transform: scale(0);
-    opacity: 0.8;
+@layer base {
+  :root {
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-surface-elevated: #f1f5f9;
+    --bg-surface-subtle: #f8fafc;
+
+    --border-subtle: #e2e8f0;
+    --border-medium: #cbd5e1;
+    --border-strong: #94a3b8;
+
+    --text-primary: #090d16;
+    --text-secondary: #475569;
+    --text-tertiary: #64748b;
+    --text-muted: #94a3b8;
+
+    /* Bold Chromatic Biotech Accents */
+    --accent-crimson: #ff1744;
+    --accent-crimson-glow: rgba(255, 23, 68, 0.18);
+    --accent-emerald: #00e676;
+    --accent-emerald-glow: rgba(0, 230, 118, 0.18);
+    --accent-amber: #ffab00;
+    --accent-amber-glow: rgba(255, 171, 0, 0.18);
+    --accent-cyan: #00e5ff;
+    --accent-cyan-glow: rgba(0, 229, 255, 0.18);
+    --accent-violet: #8b5cf6;
+    --accent-violet-glow: rgba(139, 92, 246, 0.18);
+    --accent-cobalt: #2563eb;
+
+    /* Bento Shadows & Insets */
+    --bento-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    --bento-shadow-hover: 0 16px 36px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+
+    /* Backwards compatibility */
+    --neo-card: #ffffff;
+    --neo-shadow-dark: rgba(148, 163, 184, 0.25);
+    --neo-shadow-light: rgba(255, 255, 255, 0.9);
   }
-  100% {
-    transform: scale(1);
-    opacity: 0;
+
+  .dark {
+    --bg-canvas: #05070e;
+    --bg-surface: #0a0e17;
+    --bg-surface-elevated: #111827;
+    --bg-surface-subtle: #070a12;
+
+    --border-subtle: #1e293b;
+    --border-medium: #334155;
+    --border-strong: #475569;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-tertiary: #94a3b8;
+    --text-muted: #64748b;
+
+    --accent-crimson: #ff2a5f;
+    --accent-crimson-glow: rgba(255, 42, 95, 0.25);
+    --accent-emerald: #00f59b;
+    --accent-emerald-glow: rgba(0, 245, 155, 0.25);
+    --accent-amber: #ffb703;
+    --accent-amber-glow: rgba(255, 183, 3, 0.25);
+    --accent-cyan: #00f0ff;
+    --accent-cyan-glow: rgba(0, 240, 255, 0.25);
+    --accent-violet: #a855f7;
+    --accent-violet-glow: rgba(168, 85, 247, 0.25);
+    --accent-cobalt: #3b82f6;
+
+    --bento-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.6), 0 2px 8px -1px rgba(0, 0, 0, 0.4);
+    --bento-shadow-hover: 0 16px 40px -4px rgba(0, 0, 0, 0.8), 0 4px 16px -2px rgba(0, 0, 0, 0.5);
+
+    --neo-card: #0a0e17;
+    --neo-shadow-dark: rgba(0, 0, 0, 0.6);
+    --neo-shadow-light: rgba(30, 41, 59, 0.3);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-.animate-ripple {
-  animation: ripple 0.6s cubic-bezier(0, 0, 0.2, 1) forwards;
+/* =========================================================================
+   Maximalist Bento Grid Tokens & Utility Classes (Crisp 4px Micro-Radius)
+   ========================================================================= */
+
+.bento-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  box-shadow: var(--bento-shadow);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-@keyframes scannerSweep {
-  0% {
-    top: 2%;
-    opacity: 0.9;
-  }
-  50% {
-    top: 96%;
-    opacity: 1;
-  }
-  100% {
-    top: 2%;
-    opacity: 0.9;
-  }
+.bento-card:hover {
+  border-color: var(--border-medium);
+  box-shadow: var(--bento-shadow-hover);
+  transform: translateY(-2px);
 }
 
-.animate-scanner-sweep {
-  animation: scannerSweep 2.5s ease-in-out infinite;
+.bento-card-glow {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  box-shadow: var(--bento-shadow);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-/* View Transitions API circular mask support */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+.bento-card-glow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0.6;
 }
 
-::view-transition-old(root) {
-  z-index: 1;
+.bento-card-glow-red::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-crimson), transparent);
+  opacity: 0.8;
 }
 
-::view-transition-new(root) {
-  z-index: 9999;
+.bento-card-glow-green::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-emerald), transparent);
+  opacity: 0.8;
 }
 
-.dark::view-transition-old(root) {
-  z-index: 9999;
+/* High-Density Monospace Telemetry */
+.font-telemetry {
+  font-family: var(--font-telemetry), "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-.dark::view-transition-new(root) {
-  z-index: 1;
+/* Bento Badge */
+.bento-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font-telemetry), ui-monospace, monospace;
 }
 
-
-@keyframes shine {
-  0% {
-    background-position: 0% 0%;
-  }
-  50% {
-    background-position: 100% 100%;
-  }
-  to {
-    background-position: 0% 0%;
-  }
+/* Telemetry Inset Box */
+.telemetry-inset {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
 }
 
-.animate-shine {
-  animation: shine var(--duration, 14s) infinite linear;
+/* Backwards compatibility for existing cards (modernized with 4px micro-radius) */
+.neo-card {
+  background: var(--bg-surface);
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--bento-shadow);
+  transition: all 0.2s ease;
 }
 
+.neo-card-sm {
+  background: var(--bg-surface);
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.08);
+}
 
+.neo-inset {
+  background: var(--bg-surface-elevated);
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+
+.neo-inset-sm {
+  background: var(--bg-surface-elevated);
+  border-radius: 3px;
+  border: 1px solid var(--border-subtle);
+}
+
+.neo-card-dark {
+  background: #090d16;
+  border-radius: 4px;
+  border: 1px solid #1e293b;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* Microscopic Crosshair Pattern */
+.bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+}
+
+.dark .bg-grid-pattern {
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
 
 /* Print Overrides */
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 8mm;
-  }
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
   .no-print {
     display: none !important;
   }
-  .print-only {
-    display: block !important;
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }
