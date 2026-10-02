@@ -22,7 +22,6 @@ import {
   BookOpen,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { ProfileModal } from "@/components/profile/profile-modal";
 
 export default function DiagnosticDashboard() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -38,8 +37,7 @@ export default function DiagnosticDashboard() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // User session & processing simulation states
-  const [session, setSession] = useState<{ name: string; avatar?: string } | null>(null);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
+  const [session, setSession] = useState<{ name: string } | null>(null);
   const [isLoadingSample, setIsLoadingSample] = useState<boolean>(false);
   const [processingStage, setProcessingStage] = useState<number>(0);
   const [processingProgress, setProcessingProgress] = useState<number>(15);
@@ -56,7 +54,6 @@ export default function DiagnosticDashboard() {
             const meta = data.session.user.user_metadata || {};
             const userSession = {
               name: meta.full_name || existing.name || data.session.user.email?.split("@")[0] || "User",
-              avatar: meta.avatar_url || existing.avatar || "/avatars/sickle_avatar_01.png",
             };
             setSession(userSession);
             return;
@@ -84,7 +81,6 @@ export default function DiagnosticDashboard() {
             id: session.user.id,
             email: session.user.email,
             name: meta.full_name || existing.name || session.user.email?.split("@")[0] || "User",
-            avatar: meta.avatar_url || existing.avatar || "/avatars/sickle_avatar_01.png",
           };
           setSession(userSession);
           localStorage.setItem("clinical_session", JSON.stringify(userSession));
@@ -721,32 +717,16 @@ export default function DiagnosticDashboard() {
               </div>
             )}
 
-            {/* User Session Avatar Chip & Profile Settings Trigger */}
+            {/* User Session Chip */}
             {session && (
-              <button
-                type="button"
-                onClick={() => setIsProfileModalOpen(true)}
-                className="hidden md:flex items-center space-x-2 border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800/80 px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer group shadow-2xs"
-                title="Click to change your avatar & name"
-              >
-                <div className="w-5 h-5 rounded-full overflow-hidden border border-sky-500 bg-sky-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  {session.avatar ? (
-                    <img
-                      src={session.avatar}
-                      alt={session.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <User className="w-3.5 h-3.5 text-sky-500" />
-                  )}
+              <div className="hidden md:flex items-center space-x-2 border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 px-2.5 py-1 rounded-full text-xs shadow-2xs">
+                <div className="w-5 h-5 rounded-full overflow-hidden border border-sky-500 bg-sky-500/10 flex items-center justify-center shrink-0">
+                  <User className="w-3.5 h-3.5 text-sky-500" />
                 </div>
-                <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[110px]">
+                <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[120px]">
                   {session.name}
                 </span>
-                <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold group-hover:underline">
-                  Edit
-                </span>
-              </button>
+              </div>
             )}
 
             {/* Animated Theme Toggler */}
@@ -2217,11 +2197,7 @@ export default function DiagnosticDashboard() {
         </div>
       </footer>
 
-      {/* Profile & Avatar Settings Modal */}
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-      />
+
     </div>
   );
 }

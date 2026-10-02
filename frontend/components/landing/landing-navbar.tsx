@@ -6,7 +6,6 @@ import { Microscope, LogOut, User } from "lucide-react";
 import { GooeyNav } from "@/components/ui/gooey-nav";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { ProfileModal } from "@/components/profile/profile-modal";
 
 interface LandingNavbarProps {
   onOpenAuth: (mode: "login" | "register") => void;
@@ -17,8 +16,7 @@ export const LandingNavbar = ({
   onOpenAuth,
   onLaunchStudio,
 }: LandingNavbarProps) => {
-  const [session, setSession] = useState<{ name: string; avatar?: string } | null>(null);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [session, setSession] = useState<{ name: string } | null>(null);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -36,8 +34,6 @@ export const LandingNavbar = ({
               email: data.session.user.email,
               name: meta.full_name || existing.name || data.session.user.email?.split("@")[0] || "Lab Clinician",
               organization: meta.organization || existing.organization || "SickleSight Lab",
-              role: meta.clinical_role || existing.role || "Clinical Specialist",
-              avatar: meta.avatar_url || existing.avatar || "/avatars/sickle_avatar_01.png",
             };
             setSession(userSession);
             localStorage.setItem("clinical_session", JSON.stringify(userSession));
@@ -69,8 +65,6 @@ export const LandingNavbar = ({
             email: session.user.email,
             name: meta.full_name || existing.name || session.user.email?.split("@")[0] || "Lab Clinician",
             organization: meta.organization || existing.organization || "SickleSight Lab",
-            role: meta.clinical_role || existing.role || "Clinical Specialist",
-            avatar: meta.avatar_url || existing.avatar || "/avatars/sickle_avatar_01.png",
           };
           setSession(userSession);
           localStorage.setItem("clinical_session", JSON.stringify(userSession));
@@ -145,30 +139,10 @@ export const LandingNavbar = ({
           {/* User Session or Clinical Lab Sign In */}
           {session ? (
             <div className="flex items-center space-x-1.5 border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-900/90 p-1 pl-1.5 pr-2 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setIsProfileModalOpen(true)}
-                className="flex items-center space-x-2 hover:opacity-85 transition-all cursor-pointer group text-left"
-                title="Click to change name and avatar"
-              >
-                <div className="w-7 h-7 rounded-full overflow-hidden border border-sky-500/60 bg-sky-500/20 text-sky-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  {session.avatar ? (
-                    <img
-                      src={session.avatar}
-                      alt={session.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <User className="w-3.5 h-3.5" />
-                  )}
-                </div>
-                <div className="flex flex-col">
-                  <span className="truncate max-w-[100px] leading-tight font-bold">{session.name}</span>
-                  <span className="text-[9px] text-sky-600 dark:text-sky-400 font-semibold group-hover:underline flex items-center gap-0.5">
-                    Edit Profile
-                  </span>
-                </div>
-              </button>
+              <div className="w-7 h-7 rounded-full overflow-hidden border border-sky-500/60 bg-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
+                <User className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate max-w-[100px] leading-tight font-bold">{session.name}</span>
               <div className="w-[1px] h-4 bg-slate-300 dark:bg-slate-700 mx-1" />
               <button
                 type="button"
@@ -189,12 +163,6 @@ export const LandingNavbar = ({
           )}
         </div>
       </div>
-
-      {/* Profile & Avatar Settings Modal */}
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-      />
     </header>
   );
 };

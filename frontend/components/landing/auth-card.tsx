@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, AlertCircle, ArrowRight, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,13 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ShineBorder } from "@/registry/magicui/shine-border";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { AVAILABLE_AVATARS, AvatarOption } from "@/lib/avatars";
-
-export { AVAILABLE_AVATARS };
-export type { AvatarOption };
-
-export const AVATARS = AVAILABLE_AVATARS;
-export const CLINICAL_ROLES = AVAILABLE_AVATARS;
 
 interface AuthCardProps {
   initialMode?: "login" | "register";
@@ -31,9 +24,6 @@ interface AuthCardProps {
 export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [selectedAvatar, setSelectedAvatar] = useState(AVAILABLE_AVATARS[0]);
-  const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
-  const [clinicalRole, setClinicalRole] = useState("Principal Hematologist");
 
   // Sync mode with hash (#register or #login)
   useEffect(() => {
@@ -79,9 +69,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
               data: {
                 full_name: fullName,
                 organization: organization,
-                avatar_url: selectedAvatar.url,
-                avatar_id: selectedAvatar.id,
-                clinical_role: clinicalRole,
               },
             },
           });
@@ -94,8 +81,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
                 email: data.user.email || email,
                 name: fullName || email.split("@")[0],
                 organization: organization || "SickleSight Clinical Lab",
-                avatar: selectedAvatar.url,
-                role: clinicalRole,
               })
             );
             window.dispatchEvent(new Event("storage"));
@@ -121,8 +106,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
               email: data.user?.email || email,
               name: meta.full_name || email.split("@")[0],
               organization: meta.organization || "SickleSight Clinical Lab",
-              avatar: meta.avatar_url || selectedAvatar.url,
-              role: meta.clinical_role || clinicalRole,
             })
           );
           window.dispatchEvent(new Event("storage"));
@@ -135,8 +118,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
           JSON.stringify({
             name: fullName || "Guest Clinician",
             organization: organization || "Clinical Pathology Suite",
-            avatar: selectedAvatar.url,
-            role: clinicalRole,
           })
         );
         router.push("/studio");
@@ -157,8 +138,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
       JSON.stringify({
         name: "Clinical Operator (Demo)",
         organization: "Guest Workspace",
-        avatar: selectedAvatar.url,
-        role: "Clinical Operator",
       })
     );
     router.push("/studio");
@@ -215,7 +194,7 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
           <CardDescription className="text-xs">
             {mode === "login"
               ? "Sign in to access the diagnostic studio & analyze blood smears."
-              : "Create your account & choose your avatar below."}
+              : "Create your account to get started."}
           </CardDescription>
         </CardHeader>
 
@@ -239,90 +218,6 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
 
           <form id="auth-form" onSubmit={handleSubmit}>
             <div className="grid gap-3.5">
-              {/* Avatar Selection Dropdown (Registration Mode Only) */}
-              {mode === "register" && (
-                <div className="relative grid gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Profile Avatar
-                    </Label>
-                    <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold uppercase font-telemetry">
-                      Click to change
-                    </span>
-                  </div>
-
-                  {/* Trigger Button */}
-                  <button
-                    type="button"
-                    onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-xs"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-sky-500 shadow-sm flex items-center justify-center bg-slate-200 dark:bg-slate-700 shrink-0">
-                        <img
-                          src={selectedAvatar.url}
-                          alt={selectedAvatar.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="text-left">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          {selectedAvatar.name}
-                        </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                          Click to select from avatar library
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-1 text-xs text-sky-600 dark:text-sky-400 font-bold">
-                      <span>Change</span>
-                      <ChevronDown className={`w-4 h-4 transition-transform ${isAvatarMenuOpen ? "rotate-180" : ""}`} />
-                    </div>
-                  </button>
-
-                  {/* Dropdown Menu Popup */}
-                  {isAvatarMenuOpen && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1.5 p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl animate-in fade-in zoom-in-95">
-                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider font-telemetry">
-                        Choose an Avatar
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1">
-                        {AVAILABLE_AVATARS.map((av) => {
-                          const isSelected = selectedAvatar.id === av.id;
-                          return (
-                            <button
-                              key={av.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedAvatar(av);
-                                setIsAvatarMenuOpen(false);
-                              }}
-                              className={`p-2 rounded-xl flex flex-col items-center space-y-1.5 border transition-all cursor-pointer ${
-                                isSelected
-                                  ? "border-sky-500 bg-sky-500/15 ring-1 ring-sky-500"
-                                  : "border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 bg-slate-50/60 dark:bg-slate-800/40"
-                              }`}
-                            >
-                              <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-200 dark:bg-slate-700 shrink-0">
-                                <img
-                                  src={av.url}
-                                  alt={av.name}
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate max-w-full">
-                                {av.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Full Name & Organization for Registration */}
               {mode === "register" && (
                 <>
                   <div className="grid gap-1.5">
@@ -353,20 +248,7 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
                       className="rounded-lg"
                     />
                   </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="role" className="text-xs font-bold">
-                      Clinical Role / Title
-                    </Label>
-                    <Input
-                      id="role"
-                      type="text"
-                      placeholder="e.g. Hematologist, Pathologist, ML Lead"
-                      value={clinicalRole}
-                      onChange={(e) => setClinicalRole(e.target.value)}
-                      className="rounded-lg"
-                    />
-                  </div>
-                </>
+                  </>
               )}
 
               <div className="grid gap-1.5">
