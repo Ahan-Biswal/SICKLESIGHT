@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import demoData from "@/lib/demo-data.json";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://sicklesight-api.onrender.com"
+    : "http://127.0.0.1:8000");
 
 function getFallbackData(
   filename: string,
@@ -55,10 +59,10 @@ export async function POST(req: NextRequest) {
       filename === "normal_erythrocyte_control.jpg" ||
       filename === "sickle_cell_positive.jpg";
 
-    // 1. Try forwarding directly to the FastAPI backend (with 15-second timeout)
+    // 1. Try forwarding directly to the FastAPI backend (with 60-second timeout for cloud cold starts)
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
 
       const backendRes = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",

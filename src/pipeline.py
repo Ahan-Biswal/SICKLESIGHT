@@ -104,6 +104,14 @@ class SCADiagnosticPipeline:
 
         h, w = img.shape[:2]
 
+        # 1b. Cloud Memory Guard: Scale ultra-high-resolution images to max 1400px
+        # Prevents Out-Of-Memory (OOM) 502 crashes on Render's 512MB free tier container
+        max_dim = 1400
+        if max(h, w) > max_dim:
+            scale = max_dim / max(h, w)
+            img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+            h, w = img.shape[:2]
+
         # 2. Suppress Circular Ocular Vignette & Dark Aperture Ring
         fov = detect_field_of_view(img)
         k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
