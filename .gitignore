@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.dll
+Video Project 14.mp4
 .Python
 env/
 venv/
