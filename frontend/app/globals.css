@@ -300,3 +300,43 @@
   position: relative;
   overflow: hidden;
 }
+
+/* Optical Micrograph Laser Scanning Animations */
+@keyframes scanner-sweep {
+  0% {
+    top: 1%;
+    opacity: 0.85;
+  }
+  50% {
+    top: 96%;
+    opacity: 1;
+  }
+  100% {
+    top: 1%;
+    opacity: 0.85;
+  }
+}
+
+.animate-scanner-sweep {
+  animation: scanner-sweep 2.4s ease-in-out infinite;
+}
+
+@keyframes radar-pulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(0.96);
+    opacity: 0.3;
+  }
+}
+
+.animate-radar-pulse {
+  animation: radar-pulse 3s ease-in-out infinite;
+}
+
