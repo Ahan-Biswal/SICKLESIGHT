@@ -16,21 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ShineBorder } from "@/registry/magicui/shine-border";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { AVAILABLE_AVATARS, AvatarOption } from "@/lib/avatars";
 
-export interface AvatarOption {
-  id: string;
-  name: string;
-  url: string;
-}
-
-export const AVAILABLE_AVATARS: AvatarOption[] = [
-  { id: "scientist", name: "Scientist", url: "/avatars/scientist.jpg" },
-  { id: "clinician", name: "Clinician", url: "/avatars/nurse.jpg" },
-  { id: "ai_bot", name: "AI Specialist", url: "/avatars/robot.jpg" },
-  { id: "panda", name: "Panda", url: "/avatars/panda.jpg" },
-  { id: "cat", name: "Cat", url: "/avatars/cat.jpg" },
-  { id: "alien", name: "Alien", url: "/avatars/alien.jpg" },
-];
+export { AVAILABLE_AVATARS };
+export type { AvatarOption };
 
 // Backward-compatible aliases
 export const AVATARS = AVAILABLE_AVATARS;
