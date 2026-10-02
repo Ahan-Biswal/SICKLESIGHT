@@ -46,7 +46,30 @@ export const LandingNavbar = ({
     };
     checkSession();
     window.addEventListener("storage", checkSession);
-    return () => window.removeEventListener("storage", checkSession);
+
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    if (isSupabaseConfigured) {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (session?.user) {
+          const meta = session.user.user_metadata || {};
+          const userSession = {
+            name: meta.full_name || session.user.email?.split("@")[0] || "Lab Clinician",
+            avatar: meta.avatar_url || "",
+          };
+          setSession(userSession);
+          localStorage.setItem("clinical_session", JSON.stringify(userSession));
+        } else if (event === "SIGNED_OUT") {
+          setSession(null);
+          localStorage.removeItem("clinical_session");
+        }
+      });
+      authSubscription = subscription;
+    }
+
+    return () => {
+      window.removeEventListener("storage", checkSession);
+      authSubscription?.unsubscribe();
+    };
   }, []);
 
   const handleSignOut = async () => {

@@ -64,6 +64,26 @@ export default function DiagnosticDashboard() {
       }
     };
     initSession();
+
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    if (isSupabaseConfigured) {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user) {
+          const meta = session.user.user_metadata || {};
+          const userSession = {
+            name: meta.full_name || session.user.email?.split("@")[0] || "User",
+            avatar: meta.avatar_url || "/avatars/scientist.jpg",
+          };
+          setSession(userSession);
+          localStorage.setItem("clinical_session", JSON.stringify(userSession));
+        }
+      });
+      authSubscription = subscription;
+    }
+
+    return () => {
+      authSubscription?.unsubscribe();
+    };
   }, []);
 
   // 1-Click Demo Smear Loader

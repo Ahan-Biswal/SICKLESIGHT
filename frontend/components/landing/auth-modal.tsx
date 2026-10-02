@@ -78,10 +78,15 @@ export const AuthModal = ({
     try {
       if (isSupabaseConfigured) {
         if (mode === "register") {
+          const redirectUrl = typeof window !== "undefined"
+            ? `${window.location.origin}/studio`
+            : "https://sicklesight.vercel.app/studio";
+
           const { data, error } = await supabase.auth.signUp({
             email,
             password,
             options: {
+              emailRedirectTo: redirectUrl,
               data: {
                 full_name: fullName,
                 organization: organization,
@@ -111,7 +116,7 @@ export const AuthModal = ({
           }
           setMessage({
             type: "success",
-            text: "Credential registered! You can now sign in below.",
+            text: "Account registered! Please check your email to confirm your address before signing in.",
           });
           setMode("login");
         } else {
