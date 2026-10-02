@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import { CheckCircle2, AlertCircle, ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,16 +17,23 @@ import { Label } from "@/components/ui/label";
 import { ShineBorder } from "@/registry/magicui/shine-border";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
-export const CLINICAL_ROLES = [
-  { id: "role-1", name: "Dr. Principal Hematologist", code: "PH", badge: "Diagnostic Lead", role: "Principal Hematologist", url: "/roles/hematologist.svg" },
-  { id: "role-2", name: "Dr. Senior Cytopathologist", code: "SC", badge: "Morphology Specialist", role: "Senior Cytopathologist", url: "/roles/cytopathologist.svg" },
-  { id: "role-3", name: "Clinical Fellow (Heme/Onc)", code: "CF", badge: "Pathology Fellow", role: "Clinical Fellow", url: "/roles/fellow.svg" },
-  { id: "role-4", name: "Laboratory Director", code: "LD", badge: "ICSH Quality Oversight", role: "Laboratory Director", url: "/roles/director.svg" },
-  { id: "role-5", name: "Biomedical ML Scientist", code: "MS", badge: "Computer Vision Lead", role: "Biomedical ML Scientist", url: "/roles/scientist.svg" },
-  { id: "role-6", name: "Clinical Operator", code: "CO", badge: "Point-of-Care Triage", role: "Clinical Operator", url: "/roles/operator.svg" },
+export interface AvatarOption {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export const AVAILABLE_AVATARS: AvatarOption[] = [
+  { id: "scientist", name: "Scientist", url: "/avatars/scientist.jpg" },
+  { id: "clinician", name: "Clinician", url: "/avatars/nurse.jpg" },
+  { id: "ai_bot", name: "AI Specialist", url: "/avatars/robot.jpg" },
+  { id: "panda", name: "Panda", url: "/avatars/panda.jpg" },
+  { id: "cat", name: "Cat", url: "/avatars/cat.jpg" },
+  { id: "alien", name: "Alien", url: "/avatars/alien.jpg" },
 ];
 
-export const AVATARS = CLINICAL_ROLES;
+export const AVATARS = AVAILABLE_AVATARS;
+export const CLINICAL_ROLES = AVAILABLE_AVATARS;
 
 interface AuthCardProps {
   initialMode?: "login" | "register";
@@ -35,7 +42,9 @@ interface AuthCardProps {
 export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [selectedRole, setSelectedRole] = useState(CLINICAL_ROLES[0]);
+  const [selectedAvatar, setSelectedAvatar] = useState(AVAILABLE_AVATARS[0]);
+  const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
+  const [clinicalRole, setClinicalRole] = useState("Principal Hematologist");
 
   // Sync mode with hash (#register or #login)
   useEffect(() => {
@@ -81,9 +90,9 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
               data: {
                 full_name: fullName,
                 organization: organization,
-                avatar_url: selectedRole.url,
-                avatar_id: selectedRole.id,
-                clinical_role: selectedRole.role,
+                avatar_url: selectedAvatar.url,
+                avatar_id: selectedAvatar.id,
+                clinical_role: clinicalRole,
               },
             },
           });
@@ -96,8 +105,8 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
                 email: data.user.email || email,
                 name: fullName || email.split("@")[0],
                 organization: organization || "SickleSight Clinical Lab",
-                avatar: selectedRole.url,
-                role: selectedRole.role,
+                avatar: selectedAvatar.url,
+                role: clinicalRole,
               })
             );
             window.dispatchEvent(new Event("storage"));
@@ -123,8 +132,8 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
               email: data.user?.email || email,
               name: meta.full_name || email.split("@")[0],
               organization: meta.organization || "SickleSight Clinical Lab",
-              avatar: meta.avatar_url || selectedRole.url,
-              role: meta.clinical_role || selectedRole.role,
+              avatar: meta.avatar_url || selectedAvatar.url,
+              role: meta.clinical_role || clinicalRole,
             })
           );
           window.dispatchEvent(new Event("storage"));
@@ -135,10 +144,10 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
         localStorage.setItem(
           "clinical_session",
           JSON.stringify({
-            name: fullName || selectedRole.name,
+            name: fullName || "Guest Clinician",
             organization: organization || "Clinical Pathology Suite",
-            avatar: selectedRole.url,
-            role: selectedRole.role,
+            avatar: selectedAvatar.url,
+            role: clinicalRole,
           })
         );
         router.push("/studio");
@@ -157,10 +166,10 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
     localStorage.setItem(
       "clinical_session",
       JSON.stringify({
-        name: selectedRole.name,
+        name: "Clinical Operator (Demo)",
         organization: "Guest Workspace",
-        avatar: selectedRole.url,
-        role: selectedRole.role,
+        avatar: selectedAvatar.url,
+        role: "Clinical Operator",
       })
     );
     router.push("/studio");
@@ -241,49 +250,86 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
 
           <form id="auth-form" onSubmit={handleSubmit}>
             <div className="grid gap-3.5">
-              {/* Clinical Role Selector (Registration Mode Only) */}
+              {/* Avatar Selection Dropdown (Registration Mode Only) */}
               {mode === "register" && (
-                <div className="grid gap-2">
+                <div className="relative grid gap-1.5">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Clinical Credential & Role
+                      Profile Avatar
                     </Label>
                     <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold uppercase font-telemetry">
-                      Select Role
+                      Click to change
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 max-h-40 overflow-y-auto">
-                    {CLINICAL_ROLES.map((role) => {
-                      const isSelected = selectedRole.id === role.id;
-                      return (
-                        <button
-                          key={role.id}
-                          type="button"
-                          onClick={() => setSelectedRole(role)}
-                          className={`p-2 rounded-lg text-left border transition-all cursor-pointer flex items-center space-x-2.5 ${
-                            isSelected
-                              ? "bg-sky-500/10 border-sky-500 ring-1 ring-sky-500"
-                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600"
-                          }`}
-                        >
-                          <span className="w-7 h-7 rounded-md bg-sky-500/20 text-sky-600 dark:text-sky-400 font-telemetry font-bold text-xs flex items-center justify-center shrink-0">
-                            {role.code}
-                          </span>
-                          <div className="overflow-hidden">
-                            <p className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
-                              {role.role}
-                            </p>
-                            <p className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
-                              {role.badge}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate font-telemetry">
-                    Assigned: <span className="font-bold text-slate-900 dark:text-slate-200">{selectedRole.role}</span> ({selectedRole.badge})
-                  </p>
+
+                  {/* Trigger Button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-xs"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-sky-500 shadow-sm flex items-center justify-center bg-slate-200 dark:bg-slate-700 shrink-0">
+                        <img
+                          src={selectedAvatar.url}
+                          alt={selectedAvatar.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="text-left">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          {selectedAvatar.name}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Click to select from avatar library
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-1 text-xs text-sky-600 dark:text-sky-400 font-bold">
+                      <span>Change</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${isAvatarMenuOpen ? "rotate-180" : ""}`} />
+                    </div>
+                  </button>
+
+                  {/* Dropdown Menu Popup */}
+                  {isAvatarMenuOpen && (
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1.5 p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl animate-in fade-in zoom-in-95">
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider font-telemetry">
+                        Choose an Avatar
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1">
+                        {AVAILABLE_AVATARS.map((av) => {
+                          const isSelected = selectedAvatar.id === av.id;
+                          return (
+                            <button
+                              key={av.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedAvatar(av);
+                                setIsAvatarMenuOpen(false);
+                              }}
+                              className={`p-2 rounded-xl flex flex-col items-center space-y-1.5 border transition-all cursor-pointer ${
+                                isSelected
+                                  ? "border-sky-500 bg-sky-500/15 ring-1 ring-sky-500"
+                                  : "border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 bg-slate-50/60 dark:bg-slate-800/40"
+                              }`}
+                            >
+                              <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-200 dark:bg-slate-700 shrink-0">
+                                <img
+                                  src={av.url}
+                                  alt={av.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate max-w-full">
+                                {av.name}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -315,6 +361,19 @@ export const AuthCard = ({ initialMode = "login" }: AuthCardProps) => {
                       placeholder="e.g. BioLab, University, or Clinic"
                       value={organization}
                       onChange={(e) => setOrganization(e.target.value)}
+                      className="rounded-lg"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="role" className="text-xs font-bold">
+                      Clinical Role / Title
+                    </Label>
+                    <Input
+                      id="role"
+                      type="text"
+                      placeholder="e.g. Hematologist, Pathologist, ML Lead"
+                      value={clinicalRole}
+                      onChange={(e) => setClinicalRole(e.target.value)}
                       className="rounded-lg"
                     />
                   </div>
