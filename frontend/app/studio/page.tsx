@@ -685,47 +685,30 @@ export default function DiagnosticDashboard() {
           Main Interactive Workspace
           ========================================================================= */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-5 sm:px-8 md:px-16 lg:px-20 py-6 sm:py-8">
-        {/* Studio Workspace Subheader & View Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
-          <div>
-            <h1
-              className="text-3xl sm:text-4xl lg:text-5xl font-normal leading-[1.12] text-white"
-              style={{ letterSpacing: "-0.04em" }}
-            >
-              {activeTab === "analysis" ? (
-                <>
-                  Clinical Erythrocyte Screening.
-                  <br />
-                  <span className="font-light text-slate-300">
-                    Directly from Smear Microscopy.
-                  </span>
-                </>
-              ) : (
-                <>
-                  High-Throughput Batch Screening.
-                  <br />
-                  <span className="font-light text-slate-300">
-                    Automated Multi-Smear AI Pipeline.
-                  </span>
-                </>
-              )}
-            </h1>
-
-            <p className="mt-3 text-xs sm:text-sm font-light text-white/75 max-w-2xl leading-relaxed">
-              {activeTab === "analysis"
-                ? "Self-calibrating watershed segmentation with biophysical invariant curvature gating (R_tip ≤ 1.1 µm) to detect confirmed drepanocyte forms."
-                : "Batch screening engine with per-smear telemetry, automated morphology grading, and clinical CSV export."}
-            </p>
+        {/* Studio Workspace Header & View Switcher */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-sky-500/25 border border-white/20">
+              <Microscope className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center space-x-2">
+                <span>Erythrocyte Morphometry &amp; Screening Workstation</span>
+              </h1>
+              <p className="text-xs text-slate-300 font-light mt-0.5">
+                Biophysical invariant curvature gating (R_tip &le; 1.1 &micro;m) &bull; ICSH 2015 diagnostic standard
+              </p>
+            </div>
           </div>
 
           {/* View Switcher Pills */}
-          <div className="flex items-center space-x-2.5 self-start lg:self-end shrink-0">
+          <div className="flex items-center space-x-2.5 self-start md:self-center shrink-0">
             <div className="flex items-center p-1 rounded-full liquid-glass-elevated border border-white/20 shadow-lg">
               <button
                 onClick={() => setActiveTab("analysis")}
-                className={`px-4 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                   activeTab === "analysis"
-                    ? "bg-white/20 text-white shadow-xs font-semibold"
+                    ? "bg-white/20 text-white shadow-xs"
                     : "text-white/70 hover:text-white hover:bg-white/10"
                 }`}
               >
@@ -733,9 +716,9 @@ export default function DiagnosticDashboard() {
               </button>
               <button
                 onClick={() => setActiveTab("batch")}
-                className={`px-4 py-2 text-xs font-semibold rounded-full transition-all flex items-center space-x-1.5 cursor-pointer ${
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all flex items-center space-x-1.5 cursor-pointer ${
                   activeTab === "batch"
-                    ? "bg-white/20 text-white shadow-xs font-semibold"
+                    ? "bg-white/20 text-white shadow-xs"
                     : "text-white/70 hover:text-white hover:bg-white/10"
                 }`}
               >
@@ -751,7 +734,7 @@ export default function DiagnosticDashboard() {
             {result && activeTab === "analysis" && (
               <button
                 onClick={handleReset}
-                className="px-4 py-2 text-xs font-semibold rounded-full liquid-glass text-white hover:bg-white/15 cursor-pointer transition-all border border-white/20 shadow-lg"
+                className="px-4 py-1.5 text-xs font-semibold rounded-full liquid-glass text-white hover:bg-white/15 cursor-pointer transition-all border border-white/20 shadow-lg"
                 title="Clear current analysis"
               >
                 New Smear
@@ -759,9 +742,10 @@ export default function DiagnosticDashboard() {
             )}
           </div>
         </div>
+
         {/* Error Notification Banner */}
         {errorMessage && (
-          <div className="mb-6 p-4 rounded-2xl liquid-glass border border-rose-500/30 text-rose-200 flex items-start space-x-3 shadow-lg no-print">
+          <div className="mb-5 p-4 rounded-2xl liquid-glass border border-rose-500/30 text-rose-200 flex items-start space-x-3 shadow-lg no-print">
             <svg className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -771,73 +755,43 @@ export default function DiagnosticDashboard() {
 
         {/* Tab 1: Diagnostic Studio (Interactive Analysis) */}
         {activeTab === "analysis" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="space-y-5">
             {/* ===================================================================
-                LEFT COLUMN: Smear Input, Controls & Reference Samples (4 Cols)
+                HORIZONTAL SMEAR CONTROL DECK (Top Action Ribbon)
                 =================================================================== */}
-            <div className="lg:col-span-4 space-y-5">
-              {/* Card 1: Microscopy Smear Input & Upload */}
-              <div className="p-5 sm:p-6 space-y-4 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl transition-all">
-                {/* Panel Header */}
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-sky-400 shadow-sm shadow-sky-400 animate-pulse" />
-                    <span>Microscopy Smear Input</span>
-                  </h2>
-
-                  {selectedFile && (
-                    <button
-                      onClick={handleReset}
-                      className="text-xs font-medium text-rose-300 hover:text-rose-200 cursor-pointer transition-colors"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                {/* Reference Control Samples */}
-                <div className="p-4 rounded-2xl liquid-glass border border-white/15 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-200">
-                    <span className="flex items-center space-x-1.5 uppercase text-[11px] font-semibold text-sky-300">
-                      <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Reference Samples</span>
+            <div className="p-4 sm:p-5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl transition-all">
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                
+                {/* Left: Smear Source & 1-Click Reference Controls */}
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Reference Controls */}
+                  <div className="flex items-center space-x-1.5 p-1 rounded-2xl liquid-glass border border-white/15">
+                    <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider px-2 hidden sm:inline">
+                      Controls:
                     </span>
-                    <span className="text-[11px] text-slate-400 font-light">Validated Controls</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => loadDemoSample("normal")}
                       disabled={isLoading || isLoadingSample}
-                      className="py-2.5 px-3 rounded-xl text-xs font-medium liquid-glass hover:bg-emerald-500/20 text-slate-100 hover:text-emerald-300 transition-all cursor-pointer flex items-center justify-center space-x-1.5 disabled:opacity-50 border border-white/15"
+                      className="px-3 py-1.5 rounded-xl text-xs font-medium liquid-glass hover:bg-emerald-500/20 text-slate-100 hover:text-emerald-300 transition-all cursor-pointer flex items-center space-x-1.5 disabled:opacity-50 border border-white/15"
                       title="Load Normal Erythrocyte Control Smear"
                     >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       <span>Normal RBC</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => loadDemoSample("sickle")}
                       disabled={isLoading || isLoadingSample}
-                      className="py-2.5 px-3 rounded-xl text-xs font-medium liquid-glass hover:bg-rose-500/20 text-slate-100 hover:text-rose-300 transition-all cursor-pointer flex items-center justify-center space-x-1.5 disabled:opacity-50 border border-white/15"
+                      className="px-3 py-1.5 rounded-xl text-xs font-medium liquid-glass hover:bg-rose-500/20 text-slate-100 hover:text-rose-300 transition-all cursor-pointer flex items-center space-x-1.5 disabled:opacity-50 border border-white/15"
                       title="Load Confirmed HbSS Drepanocyte Smear"
                     >
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                       <span>HbSS Sickle</span>
                     </button>
                   </div>
-                </div>
 
-
-                {/* Dropzone Container */}
-                <div
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`p-5 rounded-3xl flex flex-col items-center justify-center text-center cursor-pointer transition-all border-2 border-dashed ${
-                    selectedFile
-                      ? "border-sky-500/70 bg-sky-950/20"
-                      : "border-white/20 hover:border-sky-400/50 liquid-glass hover:bg-white/10"
-                  }`}
-                >
+                  {/* Smear Upload / Active File Indicator */}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -846,721 +800,743 @@ export default function DiagnosticDashboard() {
                     onChange={handleFileChange}
                     className="hidden"
                   />
-
-                  {previewUrl ? (
-                    <div className="relative group w-full flex flex-col items-center">
-                      <div className="w-full h-44 rounded-2xl overflow-hidden bg-black/60 shadow-inner flex items-center justify-center relative border border-white/15">
-                        <img
-                          src={previewUrl}
-                          alt="Smear Preview"
-                          className="w-full h-full object-contain"
-                        />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
-                          <span className="px-4 py-2 rounded-full liquid-glass border border-white/25 text-white text-xs font-medium uppercase tracking-wider">
-                            Click to Replace
-                          </span>
+                  {selectedFile ? (
+                    <div className="flex items-center space-x-2.5 p-1.5 pl-2.5 pr-3 rounded-2xl liquid-glass border border-sky-400/40 bg-sky-950/30">
+                      {previewUrl && (
+                        <div className="w-7 h-7 rounded-lg overflow-hidden bg-black flex-shrink-0 border border-white/20">
+                          <img src={previewUrl} alt="Thumbnail" className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                      <div className="min-w-0 max-w-[160px] sm:max-w-[220px]">
+                        <div className="text-xs font-semibold text-white truncate">
+                          {selectedFile.name}
+                        </div>
+                        <div className="text-[10px] text-sky-300 font-light">
+                          {(selectedFile.size / 1024).toFixed(0)} KB &bull; Smear Ready
                         </div>
                       </div>
-                      <div className="mt-2 text-xs font-semibold text-slate-200 truncate max-w-full">
-                        {selectedFile?.name || "Uploaded Blood Smear"}
-                      </div>
-                      <span className="text-[11px] text-slate-400 font-light">
-                        Click or drag to replace image
-                      </span>
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="text-[11px] font-medium text-slate-300 hover:text-white px-2 py-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        Change
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="text-[11px] font-medium text-rose-300 hover:text-rose-200 px-1.5 py-1 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      >
+                        &times;
+                      </button>
                     </div>
                   ) : (
-                    <div className="py-4 space-y-2.5">
-                      <div className="w-12 h-12 rounded-2xl liquid-glass flex items-center justify-center mx-auto shadow-md text-sky-400 border border-white/15">
-                        <UploadCloud className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold text-sky-300">
-                          Drop blood smear image here
-                        </span>
-                        <p className="text-[11px] text-slate-300 font-light mt-0.5">
-                          Supports high-res JPG, PNG (1000&times; oil immersion)
-                        </p>
-                      </div>
-                    </div>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2 rounded-2xl liquid-glass border border-dashed border-sky-400/50 hover:border-sky-300 text-sky-300 hover:text-white hover:bg-sky-500/15 transition-all text-xs font-medium flex items-center space-x-2 cursor-pointer shadow-md"
+                    >
+                      <UploadCloud className="w-4 h-4 text-sky-400" />
+                      <span>Upload Smear Micrograph (JPG, PNG)</span>
+                    </button>
                   )}
                 </div>
 
-                {/* Patient Metadata (Compact Clean Fields) */}
-                <div className="space-y-3 pt-0.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-300 uppercase tracking-wider mb-1">
-                      Patient ID
-                    </label>
-                    <input
-                      type="text"
-                      value={patientId}
-                      onChange={(e) => setPatientId(e.target.value)}
-                      className="w-full px-3.5 py-2 text-xs font-medium rounded-xl liquid-glass border border-white/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 transition-colors"
-                      placeholder="PT-2026-0891"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] font-medium text-slate-300 uppercase tracking-wider mb-1">
-                        Patient Name
-                      </label>
+                {/* Right: Patient Metadata Inputs & Run Screening Button */}
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Compact Patient Telemetry Inputs */}
+                  <div className="flex items-center space-x-2 p-1.5 rounded-2xl liquid-glass border border-white/15">
+                    <div className="flex items-center space-x-1.5 px-2">
+                      <User className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
                       <input
                         type="text"
-                        value={patientName}
-                        onChange={(e) => setPatientName(e.target.value)}
-                        className="w-full px-3.5 py-2 text-xs font-medium rounded-xl liquid-glass border border-white/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 transition-colors"
-                        placeholder="Jane Doe"
+                        value={patientId}
+                        onChange={(e) => setPatientId(e.target.value)}
+                        className="w-24 sm:w-28 bg-transparent text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none"
+                        placeholder="Patient ID"
+                        title="Patient ID"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-slate-300 uppercase tracking-wider mb-1">
-                        Age / Sex
-                      </label>
-                      <div className="flex space-x-1.5">
-                        <input
-                          type="text"
-                          value={age}
-                          onChange={(e) => setAge(e.target.value)}
-                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-xl liquid-glass border border-white/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 text-center transition-colors"
-                          placeholder="28"
-                        />
-                        <input
-                          type="text"
-                          value={sex}
-                          onChange={(e) => setSex(e.target.value)}
-                          className="w-1/2 px-2.5 py-2 text-xs font-medium rounded-xl liquid-glass border border-white/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 text-center transition-colors"
-                          placeholder="F"
-                        />
-                      </div>
+                    <span className="text-white/20">|</span>
+                    <input
+                      type="text"
+                      value={patientName}
+                      onChange={(e) => setPatientName(e.target.value)}
+                      className="w-20 sm:w-28 bg-transparent text-xs font-medium text-slate-200 placeholder:text-slate-500 focus:outline-none px-1"
+                      placeholder="Name (Optional)"
+                      title="Patient Name"
+                    />
+                    <span className="text-white/20">|</span>
+                    <div className="flex items-center space-x-1 px-1">
+                      <input
+                        type="text"
+                        value={age}
+                        onChange={(e) => setAge(e.target.value)}
+                        className="w-8 bg-transparent text-xs font-medium text-slate-200 placeholder:text-slate-500 focus:outline-none text-center"
+                        placeholder="Age"
+                        title="Age"
+                      />
+                      <span className="text-slate-500">/</span>
+                      <input
+                        type="text"
+                        value={sex}
+                        onChange={(e) => setSex(e.target.value)}
+                        className="w-6 bg-transparent text-xs font-medium text-slate-200 placeholder:text-slate-500 focus:outline-none text-center"
+                        placeholder="Sex"
+                        title="Sex (M/F)"
+                      />
                     </div>
                   </div>
+
+                  {/* Run Screening Action Button */}
+                  <button
+                    onClick={runAnalysis}
+                    disabled={isLoading || !selectedFile}
+                    className="liquid-glass group rounded-2xl px-5 py-2.5 flex items-center space-x-3 text-white text-xs font-semibold hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer shadow-xl shadow-sky-500/15 border border-sky-400/40 bg-gradient-to-r from-sky-500/30 to-indigo-600/30 hover:from-sky-500/40 hover:to-indigo-600/40 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  >
+                    {isLoading ? (
+                      <div className="flex items-center space-x-2 py-0.5">
+                        <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                        <span className="uppercase tracking-wider font-semibold text-sky-200">Analyzing...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="uppercase tracking-wider font-semibold text-white whitespace-nowrap">
+                          Run Diagnostic Screening
+                        </span>
+                        <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-slate-950 transition-transform duration-300 group-hover:translate-x-0.5 shadow-md">
+                          <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.4} />
+                        </div>
+                      </>
+                    )}
+                  </button>
                 </div>
 
-                {/* Primary Analyze Action Button */}
-                <button
-                  onClick={runAnalysis}
-                  disabled={isLoading || !selectedFile}
-                  className="liquid-glass group rounded-full pl-6 pr-2.5 py-2.5 flex items-center justify-between text-white text-sm font-medium hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer shadow-xl shadow-black/25 w-full border border-white/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
-                >
-                  {isLoading ? (
-                    <div className="flex items-center space-x-3 py-1">
-                      <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                      <span className="text-xs uppercase tracking-wider font-semibold text-sky-300">Analyzing Morphology...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <span className="text-xs uppercase tracking-wider font-semibold text-white">
-                        Run Diagnostic Screening
-                      </span>
-                      <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-950 transition-transform duration-300 group-hover:translate-x-0.5 shadow-md">
-                        <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
-                      </div>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
 
             {/* ===================================================================
-                RIGHT COLUMN: Diagnostic Findings, Morphology & Viewer (8 Cols)
+                DUAL-PANEL MEDICAL WORKSTATION (58% / 42% SPLIT)
                 =================================================================== */}
-            <div className="lg:col-span-8 space-y-5">
-              {result ? (
-                <>
-                  {/* Section A: Unified Diagnostic Verdict & Report Actions Header */}
-                  <div
-                    className={`p-6 sm:p-7 rounded-3xl liquid-glass-elevated border transition-all shadow-2xl backdrop-blur-2xl ${
-                      result.diagnosis.is_positive
-                        ? "border-rose-500/40 bg-rose-950/20"
-                        : "border-emerald-500/40 bg-emerald-950/20"
-                    }`}
-                  >
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                      <div className="flex items-start space-x-4">
-                        <div
-                          className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg ${
-                            result.diagnosis.is_positive
-                              ? "bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-rose-500/20"
-                              : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-emerald-500/20"
-                          }`}
-                        >
-                          {result.diagnosis.is_positive ? (
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                          ) : (
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                            <span>Diagnostic Assessment</span>
-                            <span className="text-slate-500">&bull;</span>
-                            <span className={result.diagnosis.is_positive ? "text-rose-400" : "text-emerald-400"}>
-                              {result.diagnosis.is_positive ? "Drepanocytosis Confirmed" : "Normal Erythrocyte Morphology"}
-                            </span>
-                          </div>
-                          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                            {result.diagnosis.status}
-                          </h2>
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-slate-300 font-light">
-                            <span className="flex items-center space-x-1.5 text-emerald-300 font-medium">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span>Veto Gate: R_tip &le; 1.1 &micro;m Active</span>
-                            </span>
-                            <span className="text-slate-500">&bull;</span>
-                            <span className="text-slate-400">ICSH 2015 Criteria</span>
-                          </div>
-                          <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-2xl font-light">
-                            {result.diagnosis.is_positive
-                              ? `Morphometric cell segmentation confirmed ${result.hematology_metrics.sickle_cell_count} drepanocyte candidates (${result.hematology_metrics.sickling_index_pct}% of RBC field). Confirmatory HPLC / Hemoglobin Electrophoresis recommended.`
-                              : `Normal biconcave erythrocyte morphology confirmed with regular circularity (${result.hematology_metrics.mean_circularity}) and absence of significant sickling forms.`}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Right Telemetry & Actions */}
-                      <div className="flex flex-wrap items-center gap-3 self-start lg:self-center shrink-0">
-                        <div className="p-3 px-4 rounded-2xl liquid-glass border border-white/10 text-left sm:text-right">
-                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                            Screening Agreement
-                          </div>
-                          <div className={`text-base font-bold ${
-                            result.diagnosis.screening_agreement === "High" ? "text-emerald-400" :
-                            result.diagnosis.screening_agreement === "Moderate" ? "text-amber-400" : "text-rose-400"
-                          }`}>
-                            {result.diagnosis.screening_agreement}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center space-x-2">
-                          <button
-                            onClick={handleViewReportHtml}
-                            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-200 liquid-glass border border-white/20 hover:text-white hover:bg-white/10 transition-all flex items-center justify-center space-x-1.5 cursor-pointer uppercase tracking-wider"
-                            title="View printable HTML clinical report"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-slate-300" />
-                            <span>View Report</span>
-                          </button>
-                          <button
-                            onClick={handleDownloadReportPdf}
-                            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-700/25 cursor-pointer uppercase tracking-wider border border-white/20"
-                            title="Download clinical screening report as PDF"
-                          >
-                            <Download className="w-3.5 h-3.5 text-white" />
-                            <span>Download PDF</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* -----------------------------------------------------------------
+                  LEFT PANEL: Microscopic Field Explorer (Centerpiece Optical Stage)
+                  ----------------------------------------------------------------- */}
+              <div className="lg:col-span-7 p-6 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl space-y-4">
+                {/* Viewport Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div>
+                    <h3 className="text-base font-semibold text-white flex items-center space-x-2 tracking-tight">
+                      <span className={`w-2.5 h-2.5 rounded-full ${result ? "bg-emerald-400 animate-pulse" : isLoading ? "bg-sky-400 animate-ping" : "bg-slate-400"}`} />
+                      <span>Microscopic Field Explorer</span>
+                    </h3>
+                    <p className="text-xs text-slate-300 font-light mt-0.5">
+                      {result
+                        ? "Watershed segmented erythrocyte contours & morphology overlay \u2022 Hover to magnify (2.2\u00d7)"
+                        : isLoading
+                        ? "Acquiring optical frame & scanning erythrocyte geometries"
+                        : selectedFile
+                        ? `Smear loaded: ${selectedFile.name} \u2022 Ready for analysis`
+                        : "1000\u00d7 oil immersion Wright-Giemsa blood smear viewport"}
+                    </p>
                   </div>
 
-                  {/* Section B: Microscopic Field Explorer (Centerpiece Optical Viewport) */}
-                  <div className="p-6 sm:p-7 space-y-4 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
-                      <div>
-                        <h3 className="text-base font-semibold text-white flex items-center space-x-2 tracking-tight">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                          <span>Microscopic Field Explorer</span>
-                        </h3>
-                        <p className="text-xs text-slate-300 font-light mt-0.5">
-                          Watershed segmented erythrocyte contours &amp; morphology overlay &bull; Hover to magnify (2.2&times;)
-                        </p>
-                      </div>
-
-                      {/* Toggle Controls */}
-                      <div className="flex items-center p-1 rounded-full liquid-glass border border-white/20">
-                        <button
-                          onClick={() => setShowOverlay(true)}
-                          className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                            showOverlay
-                              ? "bg-white/20 text-white shadow-xs"
-                              : "text-slate-300 hover:text-white"
-                          }`}
-                        >
-                          Segmented Overlay
-                        </button>
-                        <button
-                          onClick={() => setShowOverlay(false)}
-                          className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                            !showOverlay
-                              ? "bg-white/20 text-white shadow-xs"
-                              : "text-slate-300 hover:text-white"
-                          }`}
-                        >
-                          Raw Smear
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Smear Image Viewport with Interactive Magnifying Lens */}
-                    <div className="relative w-full h-[470px] rounded-2xl overflow-hidden bg-black/90 flex items-center justify-center border border-white/15 shadow-inner group">
-                      <Lens
-                        zoomFactor={2.2}
-                        lensSize={165}
-                        isStatic={false}
-                        ariaLabel="Microscope Field Magnifier"
-                        className="w-full h-full flex items-center justify-center"
+                  {/* Toggle Controls (Available when result is loaded) */}
+                  {result && (
+                    <div className="flex items-center p-1 rounded-full liquid-glass border border-white/20 self-start sm:self-center shrink-0">
+                      <button
+                        onClick={() => setShowOverlay(true)}
+                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                          showOverlay
+                            ? "bg-white/20 text-white shadow-xs"
+                            : "text-slate-300 hover:text-white"
+                        }`}
                       >
+                        Segmented Overlay
+                      </button>
+                      <button
+                        onClick={() => setShowOverlay(false)}
+                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                          !showOverlay
+                            ? "bg-white/20 text-white shadow-xs"
+                            : "text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        Raw Smear
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Viewport Canvas */}
+                <div className="relative w-full h-[520px] lg:h-[600px] rounded-2xl overflow-hidden bg-black/95 flex items-center justify-center border border-white/15 shadow-inner group">
+                  {result ? (
+                    <Lens
+                      zoomFactor={2.2}
+                      lensSize={165}
+                      isStatic={false}
+                      ariaLabel="Microscope Field Magnifier"
+                      className="w-full h-full flex items-center justify-center"
+                    >
+                      <img
+                        src={
+                          showOverlay
+                            ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
+                            : `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
+                        }
+                        alt="Erythrocyte Microscopy Field"
+                        className="w-full h-full object-contain pointer-events-none select-none max-h-[600px]"
+                      />
+                    </Lens>
+                  ) : isLoading ? (
+                    <div className="relative w-full h-full flex items-center justify-center">
+                      {previewUrl ? (
                         <img
-                          src={
-                            showOverlay
-                              ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
-                              : `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
-                          }
-                          alt="Erythrocyte Microscopy Field"
-                          className="w-full h-full object-contain pointer-events-none select-none max-h-[470px]"
+                          src={previewUrl}
+                          alt="Smear scanning"
+                          className="w-full h-full object-contain filter contrast-110 brightness-95"
                         />
-                      </Lens>
+                      ) : (
+                        <div className="text-slate-400 text-xs font-medium">
+                          INITIALIZING OPTICAL STREAM...
+                        </div>
+                      )}
+                      {/* Holographic scanning overlay */}
+                      <div className="absolute inset-0 bg-sky-950/20 pointer-events-none" />
+                      <div className="absolute inset-0 bg-[radial-gradient(#22d3ee_1px,transparent_1px)] [background-size:20px_20px] opacity-20 pointer-events-none" />
+                      <div className="absolute left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_20px_#22d3ee] animate-scanner-sweep pointer-events-none" />
                     </div>
-
-                    {/* Docked 4-Color Morphology Legend Strip (Aligned across card bottom) */}
-                    <div className="p-3.5 rounded-2xl liquid-glass border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                        <span className="text-slate-200 font-medium">Normal ({result.hematology_metrics.normal_rbc_count ?? Math.max(0, result.hematology_metrics.total_rbc_count - result.hematology_metrics.sickle_cell_count)})</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-                        <span className="text-slate-200 font-medium">Drepanocyte ({result.hematology_metrics.sickle_cell_count})</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                        <span className="text-slate-200 font-medium">Doublet (Vetoed)</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
-                        <span className="text-slate-200 font-medium">Ovalocyte ({result.hematology_metrics.elliptocyte_count ?? 0})</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section C: Unified Morphometric & Hematologic Telemetry (6-Metric Strip) */}
-                  <div className="p-6 sm:p-7 space-y-4 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <div>
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
-                          <span className="w-2 h-2 rounded-full bg-sky-400" />
-                          <span>Morphometric &amp; Hematologic Telemetry</span>
-                        </h3>
-                        <p className="text-xs text-slate-300 font-light mt-0.5">
-                          Erythrocyte morphology indices &bull; ICSH 2015 criteria
-                        </p>
-                      </div>
-                      <span className="text-xs text-slate-400 font-light hidden sm:inline">Automated Quantitative Profiling</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                      {/* Metric 1: Sickling Index */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          Sickling Index
-                        </span>
-                        <div className="my-2">
-                          <span className={`text-2xl font-extrabold ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-400" : "text-emerald-400"}`}>
-                            {result.hematology_metrics.sickling_index_pct}%
-                          </span>
+                  ) : previewUrl ? (
+                    <div className="relative w-full h-full flex items-center justify-center group">
+                      <img
+                        src={previewUrl}
+                        alt="Smear Preview"
+                        className="w-full h-full object-contain"
+                      />
+                      <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center space-y-3 p-6 text-center">
+                        <div className="text-xs uppercase tracking-wider font-semibold text-sky-300">
+                          {selectedFile?.name}
                         </div>
-                        <span className="text-[11px] text-slate-400 font-light">Ref: &le; 0.5%</span>
-                      </div>
-
-                      {/* Metric 2: Sickle Count */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          Sickle Count
+                        <button
+                          onClick={runAnalysis}
+                          className="px-6 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-bold uppercase tracking-wider shadow-lg hover:scale-105 transition-all cursor-pointer border border-white/20"
+                        >
+                          Run Diagnostic Screening
+                        </button>
+                        <span className="text-[11px] text-slate-300 font-light">
+                          Click to analyze or drag a new image to replace
                         </span>
-                        <div className="my-2">
-                          <span className={`text-2xl font-extrabold ${result.hematology_metrics.sickle_cell_count > 0 ? "text-rose-400" : "text-emerald-400"}`}>
-                            {result.hematology_metrics.sickle_cell_count}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-light">Candidate forms</span>
-                      </div>
-
-                      {/* Metric 3: Total RBCs */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          Total RBCs
-                        </span>
-                        <div className="my-2">
-                          <span className="text-2xl font-extrabold text-white">
-                            {result.hematology_metrics.total_rbc_count}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-light">Segmented field</span>
-                      </div>
-
-                      {/* Metric 4: Circularity / AR */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          Circularity / AR
-                        </span>
-                        <div className="my-2">
-                          <span className="text-base sm:text-lg font-extrabold text-white truncate">
-                            {result.hematology_metrics.mean_circularity} / {result.hematology_metrics.mean_aspect_ratio}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-light">Discoid norm: ~0.64</span>
-                      </div>
-
-                      {/* Metric 5: Anisocytosis (RDW-CV) */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          RDW-CV (Aniso)
-                        </span>
-                        <div className="my-2">
-                          <span className="text-2xl font-extrabold text-white">
-                            {result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index}%
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-light">Ref: &le; 14.5% (ICSH)</span>
-                      </div>
-
-                      {/* Metric 6: Hypochromia (% Pallor) */}
-                      <div className="p-4 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                        <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider block">
-                          Hypochromia
-                        </span>
-                        <div className="my-2">
-                          <span className="text-2xl font-extrabold text-white">
-                            {result.morphological_findings?.hypochromia?.value ?? 0.0}%
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-light">Ref: &le; 47.5%</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section D: Candidate Drepanocyte Audit Gallery (or Clean Zero-Count Assurance Bar) */}
-                  {result.visual_evidence.sickle_gallery && result.visual_evidence.sickle_gallery.length > 0 ? (
-                    <div className="p-6 sm:p-7 space-y-4 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-white/10 pb-3">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
-                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                          <span>Candidate Drepanocyte Audit Gallery ({result.visual_evidence.sickle_gallery.length} flagged)</span>
-                        </h3>
-                        <span className="text-xs text-sky-300 font-medium">
-                          Biophysical Invariant: R_tip &le; 1.1 &micro;m Verified
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-1">
-                        {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: any, idx: number) => (
-                          <div key={idx} className="p-2.5 rounded-2xl liquid-glass border border-white/15 text-center space-y-1.5 shadow-md">
-                            <div className="w-full h-16 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center border border-white/10">
-                              <img
-                                src={`data:image/jpeg;base64,${cell.crop_b64}`}
-                                alt={`Cell ${idx + 1}`}
-                                className="w-full h-full object-contain"
-                              />
-                            </div>
-                            <div className="text-[11px] font-bold text-rose-400">AR: {cell.aspect_ratio}</div>
-                            <div className="text-[10px] text-slate-400 flex items-center justify-center space-x-1 font-light">
-                              <span>Circ: {cell.circularity}</span>
-                              <span className="text-rose-400 font-medium">R_tip&le;1.1</span>
-                            </div>
-                          </div>
-                        ))}
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-2xl liquid-glass border border-emerald-500/30 flex items-center space-x-3 text-emerald-300 bg-emerald-950/20 shadow-lg">
-                      <svg className="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span className="text-xs font-medium">
-                        Zero sickled drepanocytes detected in current microscopic field. All erythrocytes exhibit normal discoid contours.
-                      </span>
+                    <div
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={handleDrop}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full h-full flex flex-col items-center justify-center text-center p-8 cursor-pointer hover:bg-white/5 transition-all space-y-5"
+                    >
+                      <div className="relative">
+                        <div className="w-20 h-20 rounded-full bg-sky-500/10 border-2 border-dashed border-sky-400/40 flex items-center justify-center text-sky-400 shadow-inner">
+                          <Microscope className="w-9 h-9" />
+                        </div>
+                        <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-sky-500 text-white flex items-center justify-center shadow-md">
+                          <UploadCloud className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                      <div className="max-w-md space-y-1.5">
+                        <div className="text-sm font-semibold text-white">
+                          Microscope Optical Stage Empty
+                        </div>
+                        <p className="text-xs text-slate-300 font-light leading-relaxed">
+                          Drag and drop a 1000&times; oil immersion smear here, click to browse, or load one of the clinical reference controls above.
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2 pt-1">
+                        <span className="px-3 py-1 rounded-full liquid-glass border border-white/15 text-[11px] text-slate-300">
+                          JPG / PNG Smears
+                        </span>
+                        <span className="px-3 py-1 rounded-full liquid-glass border border-white/15 text-[11px] text-slate-300">
+                          Self-Calibrating Lens
+                        </span>
+                      </div>
                     </div>
                   )}
-                </>
-              ) : isLoading ? (
-                /* ===================================================================
-                    Active AI Processing Workspace (Laser Scanner + 4-Stage Pipeline)
-                    =================================================================== */
-                <div className="rounded-3xl liquid-glass-elevated border border-white/20 p-6 sm:p-8 shadow-2xl backdrop-blur-2xl relative overflow-hidden space-y-6 transition-all">
-                  {/* Top animated glowing beam */}
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 to-cyan-400 animate-pulse" />
+                </div>
 
-                  {/* Header Status */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="flex items-center space-x-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center border border-sky-500/25">
-                        <Cpu className="w-6 h-6 animate-pulse" />
-                      </div>
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-sky-400 flex items-center space-x-1.5">
-                            <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
-                            <span>Neural Inference Running</span>
-                          </span>
-                          <span className="text-[11px] text-sky-300/80 font-normal">
-                            &bull; ICSH-2015 / Deep CNN
-                          </span>
+                {/* Docked 4-Color Morphology Legend Strip */}
+                {result ? (
+                  <div className="p-3.5 rounded-2xl liquid-glass border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center space-x-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                      <span className="text-slate-200 font-medium">Normal ({result.hematology_metrics.normal_rbc_count ?? Math.max(0, result.hematology_metrics.total_rbc_count - result.hematology_metrics.sickle_cell_count)})</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+                      <span className="text-slate-200 font-medium">Drepanocyte ({result.hematology_metrics.sickle_cell_count})</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                      <span className="text-slate-200 font-medium">Doublet (Vetoed)</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                      <span className="text-slate-200 font-medium">Ovalocyte ({result.hematology_metrics.elliptocyte_count ?? 0})</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-2xl liquid-glass border border-white/10 flex items-center justify-between text-xs text-slate-400 font-light">
+                    <span>Optical Resolution: Auto-Calibrated (0.09 &micro;m/px target)</span>
+                    <span>Wright-Giemsa Staining Profile Active</span>
+                  </div>
+                )}
+              </div>
+
+              {/* -----------------------------------------------------------------
+                  RIGHT PANEL: Diagnostic Finding, Quantitative Telemetry & Audit
+                  ----------------------------------------------------------------- */}
+              <div className="lg:col-span-5 space-y-4">
+                {result ? (
+                  <>
+                    {/* Section 1: Diagnostic Finding & Export Action Hub */}
+                    <div
+                      className={`p-5 sm:p-6 rounded-3xl liquid-glass-elevated border transition-all shadow-2xl backdrop-blur-2xl ${
+                        result.diagnosis.is_positive
+                          ? "border-rose-500/40 bg-rose-950/20"
+                          : "border-emerald-500/40 bg-emerald-950/20"
+                      }`}
+                    >
+                      <div className="space-y-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center space-x-3">
+                            <div
+                              className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg ${
+                                result.diagnosis.is_positive
+                                  ? "bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-rose-500/20"
+                                  : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-emerald-500/20"
+                              }`}
+                            >
+                              {result.diagnosis.is_positive ? (
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                              ) : (
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <div>
+                              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                                Diagnostic Assessment
+                              </div>
+                              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
+                                {result.diagnosis.status}
+                              </h2>
+                            </div>
+                          </div>
+
+                          {/* Screening Agreement Badge */}
+                          <div className="p-2.5 px-3 rounded-xl liquid-glass border border-white/10 text-right shrink-0">
+                            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                              Agreement
+                            </div>
+                            <div className={`text-sm font-bold ${
+                              result.diagnosis.screening_agreement === "High" ? "text-emerald-400" :
+                              result.diagnosis.screening_agreement === "Moderate" ? "text-amber-400" : "text-rose-400"
+                            }`}>
+                              {result.diagnosis.screening_agreement}
+                            </div>
+                          </div>
                         </div>
-                        <h3 className="text-xl font-bold text-white mt-0.5">
-                          Erythrocyte Morphology Analysis
-                        </h3>
+
+                        {/* ICSH Status & Veto Gate */}
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-slate-300 font-light">
+                          <span className="flex items-center space-x-1.5 text-emerald-300 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span>Veto Gate: R_tip &le; 1.1 &micro;m Active</span>
+                          </span>
+                          <span className="text-slate-500">&bull;</span>
+                          <span className="text-slate-400">ICSH 2015 Criteria</span>
+                        </div>
+
+                        <p className="text-xs text-slate-300 leading-relaxed font-light">
+                          {result.diagnosis.is_positive
+                            ? `Morphometric cell segmentation confirmed ${result.hematology_metrics.sickle_cell_count} drepanocyte candidates (${result.hematology_metrics.sickling_index_pct}% of RBC field). Confirmatory HPLC / Hemoglobin Electrophoresis recommended.`
+                            : `Normal biconcave erythrocyte morphology confirmed with regular circularity (${result.hematology_metrics.mean_circularity}) and absence of significant sickling forms.`}
+                        </p>
+
+                        {/* Dedicated 2-Button Action Row (Guaranteed equal width & no truncation) */}
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                          <button
+                            onClick={handleViewReportHtml}
+                            className="py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-200 liquid-glass border border-white/20 hover:text-white hover:bg-white/10 transition-all flex items-center justify-center space-x-1.5 cursor-pointer uppercase tracking-wider shadow-sm"
+                            title="View printable HTML clinical report"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
+                            <span className="whitespace-nowrap">View Report</span>
+                          </button>
+                          <button
+                            onClick={handleDownloadReportPdf}
+                            className="py-2.5 px-3 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-700/25 cursor-pointer uppercase tracking-wider border border-white/20"
+                            title="Download clinical screening report as PDF"
+                          >
+                            <Download className="w-3.5 h-3.5 text-white flex-shrink-0" />
+                            <span className="whitespace-nowrap">Download PDF</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Progress Percentage Counter */}
-                    <div className="flex items-center space-x-3 text-right">
-                      <div>
+                    {/* Section 2: Morphometric & Quantitative Telemetry Strip */}
+                    <div className="p-5 sm:p-6 space-y-3.5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
+                      <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                        <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
+                          <span className="w-2 h-2 rounded-full bg-sky-400" />
+                          <span>Morphometric Telemetry</span>
+                        </h3>
+                        <span className="text-[11px] text-slate-400 font-light">ICSH 2015 Criteria</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {/* Sickling Index */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            Sickling Index
+                          </span>
+                          <div className="my-1.5">
+                            <span className={`text-xl font-extrabold ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-400" : "text-emerald-400"}`}>
+                              {result.hematology_metrics.sickling_index_pct}%
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 0.5%</span>
+                        </div>
+
+                        {/* Sickle Count */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            Sickle Count
+                          </span>
+                          <div className="my-1.5">
+                            <span className={`text-xl font-extrabold ${result.hematology_metrics.sickle_cell_count > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                              {result.hematology_metrics.sickle_cell_count}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Candidate forms</span>
+                        </div>
+
+                        {/* Total RBCs */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            Total RBCs
+                          </span>
+                          <div className="my-1.5">
+                            <span className="text-xl font-extrabold text-white">
+                              {result.hematology_metrics.total_rbc_count}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Segmented field</span>
+                        </div>
+
+                        {/* Circularity & AR (Separated neatly to prevent any string truncation) */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            Circularity
+                          </span>
+                          <div className="my-1.5">
+                            <span className="text-xl font-extrabold text-white">
+                              {result.hematology_metrics.mean_circularity}
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-400 block mt-0.5">
+                              AR: {result.hematology_metrics.mean_aspect_ratio}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Discoid norm: ~0.64</span>
+                        </div>
+
+                        {/* RDW-CV (Anisocytosis) */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            RDW-CV (Aniso)
+                          </span>
+                          <div className="my-1.5">
+                            <span className="text-xl font-extrabold text-white">
+                              {result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index}%
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 14.5%</span>
+                        </div>
+
+                        {/* Hypochromia */}
+                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
+                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                            Hypochromia
+                          </span>
+                          <div className="my-1.5">
+                            <span className="text-xl font-extrabold text-white">
+                              {result.morphological_findings?.hypochromia?.value ?? 0.0}%
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 47.5%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 3: Candidate Drepanocyte Audit Gallery */}
+                    {result.visual_evidence.sickle_gallery && result.visual_evidence.sickle_gallery.length > 0 ? (
+                      <div className="p-5 sm:p-6 space-y-3.5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
+                        <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                          <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
+                            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                            <span>Drepanocyte Audit Gallery ({result.visual_evidence.sickle_gallery.length})</span>
+                          </h3>
+                          <span className="text-[11px] text-sky-300 font-medium">
+                            R_tip &le; 1.1 &micro;m
+                          </span>
+                        </div>
+
+                        {/* Balanced 3-column / 4-column flow without orphaned items */}
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1 max-h-[220px] overflow-y-auto pr-1">
+                          {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: any, idx: number) => (
+                            <div key={idx} className="p-2 rounded-2xl liquid-glass border border-white/15 text-center space-y-1 shadow-sm">
+                              <div className="w-full h-14 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center border border-white/10">
+                                <img
+                                  src={`data:image/jpeg;base64,${cell.crop_b64}`}
+                                  alt={`Cell ${idx + 1}`}
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                              <div className="text-[10px] font-bold text-rose-400">AR: {cell.aspect_ratio}</div>
+                              <div className="text-[9px] text-slate-400 flex items-center justify-center space-x-1 font-light">
+                                <span>Circ: {cell.circularity}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-2xl liquid-glass border border-emerald-500/30 flex items-center space-x-3 text-emerald-300 bg-emerald-950/20 shadow-lg">
+                        <svg className="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="text-xs font-medium">
+                          Zero sickled drepanocytes detected in current microscopic field. All erythrocytes exhibit normal discoid contours.
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : isLoading ? (
+                  /* Loading State (Right Panel Inference Telemetry) */
+                  <div className="rounded-3xl liquid-glass-elevated border border-white/20 p-6 sm:p-7 shadow-2xl backdrop-blur-2xl relative overflow-hidden space-y-5 transition-all">
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 to-cyan-400 animate-pulse" />
+
+                    <div className="flex items-center justify-between pb-3.5 border-b border-white/10">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center border border-sky-500/25">
+                          <Cpu className="w-5 h-5 animate-pulse" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-400 flex items-center space-x-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
+                            <span>Inference Running</span>
+                          </div>
+                          <h3 className="text-base font-bold text-white mt-0.5">
+                            Morphology Pipeline
+                          </h3>
+                        </div>
+                      </div>
+                      <div className="text-right">
                         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                           Progress
                         </div>
-                        <div className="text-2xl font-black text-sky-400">
+                        <div className="text-xl font-black text-sky-400">
                           {processingProgress}%
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-full border-2 border-white/10 border-t-sky-400 animate-spin flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-sky-400" />
-                      </div>
                     </div>
-                  </div>
 
-                  {/* Micrograph Radar Scan Viewport */}
-                  <div className="relative rounded-2xl overflow-hidden bg-black border border-white/15 aspect-video max-h-64 flex items-center justify-center shadow-inner group">
-                    {previewUrl ? (
-                      <img
-                        src={previewUrl}
-                        alt="Smear scanning"
-                        className="w-full h-full object-contain filter contrast-110 brightness-95"
-                      />
-                    ) : (
-                      <div className="text-slate-400 text-xs font-medium">
-                        INITIALIZING OPTICAL STREAM...
+                    {/* Progress Bar */}
+                    <div className="space-y-1.5">
+                      <div className="w-full liquid-glass rounded-full h-2 overflow-hidden p-0.5 border border-white/15">
+                        <div
+                          className="bg-gradient-to-r from-sky-500 via-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-500 shadow-sm shadow-sky-500/50"
+                          style={{ width: `${processingProgress}%` }}
+                        />
                       </div>
-                    )}
-
-                    {/* Holographic scanning overlay */}
-                    <div className="absolute inset-0 bg-sky-950/20 pointer-events-none" />
-
-                    {/* Subtle Holographic Grid Pattern */}
-                    <div className="absolute inset-0 bg-[radial-gradient(#22d3ee_1px,transparent_1px)] [background-size:20px_20px] opacity-20 pointer-events-none" />
-
-                    {/* Scanning Laser Beam (now smoothly animated by .animate-scanner-sweep) */}
-                    <div className="absolute left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_20px_#22d3ee] animate-scanner-sweep pointer-events-none" />
-                  </div>
-
-                  {/* Overall Progress Bar */}
-                  <div className="space-y-1.5">
-                    <div className="w-full liquid-glass rounded-full h-2.5 overflow-hidden p-0.5 border border-white/15">
-                      <div
-                        className="bg-gradient-to-r from-sky-500 via-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-500 shadow-sm shadow-sky-500/50"
-                        style={{ width: `${processingProgress}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-xs text-slate-300 font-medium px-1">
-                      <span>
+                      <div className="text-[11px] text-slate-300 font-medium px-1">
                         {processingStage === 0 && "Step 1 of 4: Preprocessing & Color Balancing..."}
                         {processingStage === 1 && "Step 2 of 4: Isolating RBCs with Adaptive Watershed..."}
                         {processingStage === 2 && "Step 3 of 4: Deep Learning Drepanocyte Classifier..."}
                         {processingStage >= 3 && "Step 4 of 4: Anisocytosis & Hypochromia Calculations..."}
-                      </span>
-                      <span className="font-bold text-sky-400">{processingProgress}% Complete</span>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* 4 Pipeline Stages Breakdown */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {[
-                      {
-                        idx: 0,
-                        title: "Optical Calibration",
-                        desc: "Color normalization & background illumination correction",
-                      },
-                      {
-                        idx: 1,
-                        title: "Watershed RBC Segmentation",
-                        desc: "Individual erythrocyte contouring & overlap separation",
-                      },
-                      {
-                        idx: 2,
-                        title: "CNN Morphological Classifier",
-                        desc: "Drepanocyte detection using high-precision model (τ=0.35)",
-                      },
-                      {
-                        idx: 3,
-                        title: "Hematology Metric Synthesis",
-                        desc: "ICSH Anisocytosis (RDW-CV), Hypochromia & Agreement",
-                      },
-                    ].map((step) => {
-                      const isDone = processingStage > step.idx;
-                      const isCurrent = processingStage === step.idx;
-                      return (
-                        <div
-                          key={step.idx}
-                          className={`p-4 rounded-2xl border transition-all liquid-glass ${
-                            isCurrent
-                              ? "border-sky-500/50 bg-sky-950/20 shadow-md"
-                              : isDone
-                              ? "border-emerald-500/30 bg-emerald-950/10"
-                              : "border-white/10 opacity-60"
-                          }`}
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
-                                isDone
-                                  ? "bg-emerald-500 text-white"
-                                  : isCurrent
-                                  ? "bg-sky-500 text-white animate-pulse"
-                                  : "bg-white/10 text-slate-300"
-                              }`}
-                            >
-                              {isDone ? (
-                                <CheckCircle2 className="w-4 h-4" />
-                              ) : isCurrent ? (
-                                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                              ) : (
-                                step.idx + 1
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-semibold text-white flex items-center justify-between">
-                                <span>{step.title}</span>
-                                <span className="text-[10px] uppercase font-bold tracking-wider">
-                                  {isDone ? (
-                                    <span className="text-emerald-400">Done</span>
-                                  ) : isCurrent ? (
-                                    <span className="text-sky-400 animate-pulse">Running</span>
-                                  ) : (
-                                    <span className="text-slate-400">Queued</span>
-                                  )}
-                                </span>
+                    {/* 4 Pipeline Stages Breakdown */}
+                    <div className="space-y-2.5 pt-1">
+                      {[
+                        {
+                          idx: 0,
+                          title: "Optical Calibration",
+                          desc: "Color normalization & illumination correction",
+                        },
+                        {
+                          idx: 1,
+                          title: "Watershed RBC Segmentation",
+                          desc: "Individual erythrocyte contouring & overlap separation",
+                        },
+                        {
+                          idx: 2,
+                          title: "CNN Morphological Classifier",
+                          desc: "Drepanocyte detection (\u03c4=0.35, R_tip \u2264 1.1 \u00b5m)",
+                        },
+                        {
+                          idx: 3,
+                          title: "Hematology Metric Synthesis",
+                          desc: "ICSH Anisocytosis (RDW-CV), Hypochromia & Agreement",
+                        },
+                      ].map((step) => {
+                        const isDone = processingStage > step.idx;
+                        const isCurrent = processingStage === step.idx;
+                        return (
+                          <div
+                            key={step.idx}
+                            className={`p-3 rounded-2xl border transition-all liquid-glass ${
+                              isCurrent
+                                ? "border-sky-500/50 bg-sky-950/20 shadow-md"
+                                : isDone
+                                ? "border-emerald-500/30 bg-emerald-950/10"
+                                : "border-white/10 opacity-60"
+                            }`}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <div
+                                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                                  isDone
+                                    ? "bg-emerald-500 text-white"
+                                    : isCurrent
+                                    ? "bg-sky-500 text-white animate-pulse"
+                                    : "bg-white/10 text-slate-300"
+                                }`}
+                              >
+                                {isDone ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                ) : isCurrent ? (
+                                  <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  step.idx + 1
+                                )}
                               </div>
-                              <p className="text-xs text-slate-300 font-light truncate mt-0.5">
-                                {step.desc}
-                              </p>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-white flex items-center justify-between">
+                                  <span>{step.title}</span>
+                                  <span className="text-[10px] uppercase font-bold tracking-wider">
+                                    {isDone ? (
+                                      <span className="text-emerald-400">Done</span>
+                                    ) : isCurrent ? (
+                                      <span className="text-sky-400 animate-pulse">Running</span>
+                                    ) : (
+                                      <span className="text-slate-400">Queued</span>
+                                    )}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-slate-300 font-light truncate mt-0.5">
+                                  {step.desc}
+                                </p>
+                              </div>
                             </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  /* Idle State (Right Panel Guidance & Quick Controls) */
+                  <div className="rounded-3xl liquid-glass-elevated border border-white/20 p-6 sm:p-7 shadow-2xl backdrop-blur-2xl space-y-5 transition-all">
+                    <div className="flex items-center space-x-3 pb-3 border-b border-white/10">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-400">
+                          Automated Diagnostic Protocol
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                /* ===================================================================
-                    Serene Modern Idle State with 1-Click Verification Launchers
-                    =================================================================== */
-                <div className="rounded-3xl liquid-glass-elevated border border-white/20 p-8 sm:p-14 shadow-2xl backdrop-blur-2xl flex flex-col items-center justify-center text-center space-y-7 min-h-[580px] transition-all">
-                  {/* Modern Microscope Icon Badge */}
-                  <div className="relative">
-                    <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-2xl shadow-sky-500/30 border border-white/25">
-                      <Microscope className="w-10 h-10" />
+                        <h3 className="text-base font-bold text-white mt-0.5">
+                          Screening Workspace Ready
+                        </h3>
+                      </div>
                     </div>
-                    <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-[#06080f] flex items-center justify-center text-white shadow-md">
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
 
-                  <div className="max-w-md space-y-2.5">
-                    <div className="flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                      <span>Diagnostic Smear Analyzer</span>
-                    </div>
-                    <h3 className="text-2xl sm:text-3xl font-medium text-white tracking-tight" style={{ letterSpacing: "-0.03em" }}>
-                      Ready for Erythrocyte Screening
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-light">
-                      Upload a microscopic peripheral blood smear on the left, or test instantly with one of our verified clinical demo reference smears below.
+                    <p className="text-xs text-slate-300 leading-relaxed font-light">
+                      Upload a microscopic smear in the top bar or drop it into the optical canvas on the left. The self-calibrating pipeline will isolate RBCs, flag candidate drepanocytes, and generate an ICSH-compliant diagnostic dossier.
                     </p>
-                  </div>
 
-                  {/* Luminous Glowing Divider */}
-                  <div className="flex items-center space-x-3 w-full max-w-xl opacity-60">
-                    <span className="w-2 h-2 rounded-full bg-sky-400 border border-sky-300 shadow-sm shadow-sky-400/50" />
-                    <div className="flex-1 h-[1px] bg-gradient-to-r from-sky-400/60 via-white/25 to-sky-400/60" />
-                    <span className="w-2 h-2 rounded-full bg-sky-400 border border-sky-300 shadow-sm shadow-sky-400/50" />
-                  </div>
-
-                  {/* 1-Click Demo Smear Quick Launchers */}
-                  <div className="w-full max-w-xl p-5 sm:p-6 rounded-3xl liquid-glass-elevated border border-white/20 space-y-3.5 shadow-xl">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-200 flex items-center space-x-1.5 uppercase text-[11px] tracking-wider">
+                    {/* 1-Click Verification Sample Launchers */}
+                    <div className="space-y-2.5 pt-1">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 flex items-center space-x-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Instant 1-Click Verification Samples:</span>
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-light">
-                        No local file required
-                      </span>
+                        <span>Instant 1-Click Verification Samples</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => loadDemoSample("normal")}
+                          disabled={isLoadingSample}
+                          className="p-3.5 rounded-2xl liquid-glass border border-white/15 hover:border-emerald-500/50 hover:bg-emerald-500/10 transition-all cursor-pointer group flex items-start space-x-3 text-left"
+                        >
+                          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <CheckCircle2 className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors">
+                              Normal Smear
+                            </div>
+                            <p className="text-[10px] text-slate-300 font-light truncate mt-0.5">
+                              Regular normocytes
+                            </p>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => loadDemoSample("sickle")}
+                          disabled={isLoadingSample}
+                          className="p-3.5 rounded-2xl liquid-glass border border-white/15 hover:border-rose-500/50 hover:bg-rose-500/10 transition-all cursor-pointer group flex items-start space-x-3 text-left"
+                        >
+                          <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <AlertCircle className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-white group-hover:text-rose-300 transition-colors">
+                              HbSS Positive
+                            </div>
+                            <p className="text-[10px] text-slate-300 font-light truncate mt-0.5">
+                              Sickled forms
+                            </p>
+                          </div>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                      <button
-                        type="button"
-                        onClick={() => loadDemoSample("normal")}
-                        disabled={isLoadingSample}
-                        className="p-4 rounded-2xl liquid-glass border border-white/15 hover:border-emerald-500/50 hover:bg-emerald-500/10 transition-all cursor-pointer group flex items-start space-x-3 text-left"
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors">
-                            Normal Smear (Control)
-                          </div>
-                          <p className="text-[11px] text-slate-300 font-light truncate mt-0.5">
-                            Biconcave normocytes, regular shape
-                          </p>
-                        </div>
-                      </button>
+                    {/* 3 Step Protocol Cards */}
+                    <div className="grid grid-cols-3 gap-2 pt-2">
+                      <div className="p-3 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
+                        <div className="text-xs font-bold text-sky-400">01</div>
+                        <div className="text-[11px] font-semibold text-white">Upload</div>
+                        <div className="text-[10px] text-slate-400 font-light">1000&times; Oil</div>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => loadDemoSample("sickle")}
-                        disabled={isLoadingSample}
-                        className="p-4 rounded-2xl liquid-glass border border-white/15 hover:border-rose-500/50 hover:bg-rose-500/10 transition-all cursor-pointer group flex items-start space-x-3 text-left"
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                          <AlertCircle className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-white group-hover:text-rose-300 transition-colors">
-                            HbSS Sickle Smear (Positive)
-                          </div>
-                          <p className="text-[11px] text-slate-300 font-light truncate mt-0.5">
-                            Elongated drepanocytes &amp; sickled cells
-                          </p>
-                        </div>
-                      </button>
+                      <div className="p-3 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
+                        <div className="text-xs font-bold text-sky-400">02</div>
+                        <div className="text-[11px] font-semibold text-white">Watershed</div>
+                        <div className="text-[10px] text-slate-400 font-light">AI Contours</div>
+                      </div>
+
+                      <div className="p-3 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
+                        <div className="text-xs font-bold text-sky-400">03</div>
+                        <div className="text-[11px] font-semibold text-white">Report</div>
+                        <div className="text-[10px] text-slate-400 font-light">PDF &amp; HTML</div>
+                      </div>
                     </div>
                   </div>
-
-                  {/* 3 Step Guidance Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-xl">
-                    <div className="p-4 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
-                      <div className="w-7 h-7 rounded-full bg-sky-500/20 text-sky-300 font-bold text-xs flex items-center justify-center mx-auto mb-1 border border-sky-500/30">
-                        1
-                      </div>
-                      <div className="text-xs font-semibold text-white">Upload Smear</div>
-                      <div className="text-[11px] text-slate-400 font-light">1000x oil immersion JPG/PNG</div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
-                      <div className="w-7 h-7 rounded-full bg-sky-500/20 text-sky-300 font-bold text-xs flex items-center justify-center mx-auto mb-1 border border-sky-500/30">
-                        2
-                      </div>
-                      <div className="text-xs font-semibold text-white">Watershed &amp; AI</div>
-                      <div className="text-[11px] text-slate-400 font-light">Segmentation &amp; CNN</div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl liquid-glass border border-white/15 text-center space-y-1">
-                      <div className="w-7 h-7 rounded-full bg-sky-500/20 text-sky-300 font-bold text-xs flex items-center justify-center mx-auto mb-1 border border-sky-500/30">
-                        3
-                      </div>
-                      <div className="text-xs font-semibold text-white">Clinical Findings</div>
-                      <div className="text-[11px] text-slate-400 font-light">Agreement &amp; Metrics</div>
-                    </div>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         )}
