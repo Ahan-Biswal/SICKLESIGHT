@@ -178,16 +178,18 @@ export const AuthModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop overlay with blur */}
-      <div
-        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
+      <div className="flex min-h-full items-center justify-center p-3 sm:p-6 text-center">
+        {/* Backdrop overlay with blur */}
+        <div
+          className="fixed inset-0"
+          onClick={onClose}
+          aria-hidden="true"
+        />
 
-      {/* Modal Dialog Container */}
-      <div className="relative w-full max-w-[440px] z-10 animate-in fade-in zoom-in-95 duration-200">
-        <Card className="relative w-full rounded-2xl border border-slate-300 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
+        {/* Modal Dialog Container */}
+        <div className="relative w-full max-w-[440px] my-auto text-left z-10 animate-in fade-in zoom-in-95 duration-200">
+          <Card className="relative w-full max-h-[92vh] flex flex-col rounded-2xl border border-slate-300 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
           <ShineBorder
             borderRadius={16}
             borderWidth={1.5}
@@ -249,7 +251,7 @@ export const AuthModal = ({
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 overflow-y-auto">
             {message && (
               <div
                 className={`p-2.5 rounded-lg text-xs font-medium flex items-center space-x-2 border ${
@@ -454,5 +456,6 @@ export const AuthModal = ({
         </Card>
       </div>
     </div>
+  </div>
   );
 };
