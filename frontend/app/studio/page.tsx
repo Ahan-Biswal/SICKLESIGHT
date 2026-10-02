@@ -36,6 +36,7 @@ export default function DiagnosticDashboard() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [result, setResult] = useState<DiagnosticResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isPresetSample, setIsPresetSample] = useState<boolean>(false);
 
   // Auth modal state for unified header
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -118,6 +119,7 @@ export default function DiagnosticDashboard() {
       const file = new File([blob], filename, { type: "image/jpeg" });
 
       setSelectedFile(file);
+      setIsPresetSample(true);
       if (previewUrl && !previewUrl.startsWith("/samples/")) {
         URL.revokeObjectURL(previewUrl);
       }
@@ -424,6 +426,7 @@ export default function DiagnosticDashboard() {
       }
       const file = e.target.files[0];
       setSelectedFile(file);
+      setIsPresetSample(false);
       setPreviewUrl(URL.createObjectURL(file));
       setResult(null);
       setErrorMessage(null);
@@ -441,6 +444,7 @@ export default function DiagnosticDashboard() {
       }
       const file = e.dataTransfer.files[0];
       setSelectedFile(file);
+      setIsPresetSample(false);
       setPreviewUrl(URL.createObjectURL(file));
       setResult(null);
       setErrorMessage(null);
@@ -450,6 +454,7 @@ export default function DiagnosticDashboard() {
   // Reset current analysis
   const handleReset = () => {
     setSelectedFile(null);
+    setIsPresetSample(false);
     setPreviewUrl(null);
     setResult(null);
     setErrorMessage(null);
@@ -544,6 +549,7 @@ export default function DiagnosticDashboard() {
       // 2. Run Diagnostic AI Pipeline
       const formData = new FormData();
       formData.append("file", selectedFile);
+      formData.append("is_preset_demo", isPresetSample ? "true" : "false");
       formData.append("patient_id", patientId);
       formData.append("patient_name", patientName);
       formData.append("age", age);

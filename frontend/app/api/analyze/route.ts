@@ -50,17 +50,15 @@ export async function POST(req: NextRequest) {
     age = (formData.get("age") as string) || "";
     sex = (formData.get("sex") as string) || "";
     referringPhysician = (formData.get("referring_physician") as string) || "";
+    const isPresetDemo =
+      formData.get("is_preset_demo") === "true" ||
+      filename === "normal_erythrocyte_control.jpg" ||
+      filename === "sickle_cell_positive.jpg";
 
-    const isDemoSample =
-      filename.toLowerCase().includes("normal") ||
-      filename.toLowerCase().includes("sickle") ||
-      filename.toLowerCase().includes("control") ||
-      filename.toLowerCase().includes("sample");
-
-    // 1. Try forwarding directly to the FastAPI backend (with 10-second timeout)
+    // 1. Try forwarding directly to the FastAPI backend (with 15-second timeout)
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       const backendRes = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
@@ -77,18 +75,18 @@ export async function POST(req: NextRequest) {
       // Backend returned an error response (e.g. 502, 503, 500)
       const errorText = await backendRes.text();
 
-      // If demo sample was submitted, fall back to genuine verified clinical data
-      if (isDemoSample) {
+      // ONLY if this was an explicit 1-click demo button, use pre-calculated verified clinical samples
+      if (isPresetDemo) {
         const fallback = getFallbackData(filename, patientId, patientName, age, sex, referringPhysician);
         if (fallback) {
           return NextResponse.json(fallback);
         }
       }
 
-      // Sanitize error text: prevent dumping raw HTML (like Vercel or Cloudflare 502 pages with huge base64 fonts)
+      // For custom uploads, NEVER substitute a different image: report the actual backend error
       const isHtml = errorText.includes("<!DOCTYPE") || errorText.includes("<html");
       const cleanError = isHtml
-        ? `FastAPI backend at ${BACKEND_URL} is currently offline or unreachable (${backendRes.status} Bad Gateway). To screen custom smears, ensure 'uvicorn backend.main:app' is running, or set BACKEND_URL in production.`
+        ? `FastAPI backend at ${BACKEND_URL} returned ${backendRes.status} Bad Gateway. If running in production on Vercel, ensure BACKEND_URL points to your deployed backend.`
         : errorText.slice(0, 300);
 
       return NextResponse.json(
@@ -96,19 +94,19 @@ export async function POST(req: NextRequest) {
         { status: backendRes.status }
       );
     } catch (fetchErr: unknown) {
-      // Network failure, connection refused, or timeout
-      if (isDemoSample) {
+      // ONLY if this was an explicit 1-click demo button, use pre-calculated verified clinical samples
+      if (isPresetDemo) {
         const fallback = getFallbackData(filename, patientId, patientName, age, sex, referringPhysician);
         if (fallback) {
           return NextResponse.json(fallback);
         }
       }
 
-      const msg = fetchErr instanceof Error ? fetchErr.message : "Connection failed";
+      const msg = fetchErr instanceof Error ? fetchErr.message : "Connection refused";
       return NextResponse.json(
         {
           success: false,
-          error: `Could not connect to FastAPI backend at ${BACKEND_URL} (${msg}). Ensure 'uvicorn backend.main:app' is running locally, or configure a production BACKEND_URL in Vercel.`,
+          error: `Could not connect to FastAPI backend at ${BACKEND_URL} (${msg}). If you are running on Vercel, please deploy the backend (e.g. on Render via render.yaml) and set the BACKEND_URL environment variable in your Vercel project settings, or test locally on http://localhost:3000 where your local uvicorn server is active.`,
         },
         { status: 502 }
       );
