@@ -249,23 +249,49 @@ class SCADiagnosticPipeline:
             except Exception as e:
                 ml_prob = None
 
-        # Clinical Diagnostic Stratification with Veto Gate
-        # In healthy individuals & trait donors, background artifacts never exceed 2.0 - 2.5%.
-        # True Sickle Cell Anemia exhibits sickling index >= 3.5% with sharp terminal spicules.
-        if sickle_count >= 3 and sickling_index >= 3.5:
-            is_positive = True
-            if sickling_index < 6.0:
+        # Clinical Diagnostic Stratification with Biophysical Veto Gate
+        # Biophysical Veto Rule:
+        # A smear CANNOT be diagnosed positive if confirmed sickle count == 0 (rejects ML false-positive artifacts).
+        # Conversely, if ML probability >= 50% AND confirmed drepanocytes >= 1, or if strong sickling is morphologically confirmed:
+        if ml_prob is not None:
+            # Model-guided decision with Biophysical Veto
+            if ml_prob >= 0.50:
+                if sickle_count >= 1:
+                    is_positive = True
+                    screening_agreement = "High"
+                else:
+                    # Biophysical Veto: ML hallucination / optical artifact suppressed
+                    is_positive = False
+                    screening_agreement = "Moderate"
+            else:
+                # ML < 0.50: check if overwhelming morphological sickling is present
+                if sickle_count >= 3 and sickling_index >= 1.5:
+                    is_positive = True
+                    screening_agreement = "Moderate"
+                else:
+                    is_positive = False
+                    screening_agreement = "High" if sickle_count == 0 else "Moderate"
+        else:
+            # Pure Biophysical Engine (when model artifact is absent)
+            if (sickle_count >= 2 and sickling_index >= 0.8) or (sickle_count >= 1 and sickling_index >= 1.5) or (sickle_count >= 3):
+                is_positive = True
+                screening_agreement = "High"
+            else:
+                is_positive = False
+                screening_agreement = "High"
+
+        # Severity Grade & Diagnostic Status
+        if is_positive:
+            if sickling_index < 2.0 or sickle_count <= 2:
                 diagnostic_status = "POSITIVE (Mild Sickle Cell Disease / Trait)"
                 severity_grade = "Mild / Sickle Trait"
-            elif sickling_index < 18.0:
+            elif sickling_index < 6.0:
                 diagnostic_status = "POSITIVE (Sickle Cell Anemia)"
                 severity_grade = "Moderate Sickle Cell Disease"
             else:
                 diagnostic_status = "POSITIVE (Severe Sickle Cell Anemia)"
                 severity_grade = "Severe Sickle Crisis"
         else:
-            # Biophysical Veto: Rejects any spurious model trigger when no sickles exist
-            is_positive = False
             diagnostic_status = "NEGATIVE (Normal Morphology)"
             severity_grade = "Normal"
 
@@ -276,7 +302,6 @@ class SCADiagnosticPipeline:
             quality_warnings.append("Sub-optimal optical sharpness (Laplacian variance < 15.0). Verify microscope focus.")
 
         image_quality = "Acceptable" if (total_true_rbcs >= 50 and len(quality_warnings) == 0) else "Poor"
-        screening_agreement = "High" if (is_positive == (sickle_count >= 3)) else "Moderate"
 
         # 7. Generate High-Visibility 4-Color Visual Overlay Image
         annotated = img.copy()
@@ -373,7 +398,7 @@ class SCADiagnosticPipeline:
             },
             "quality_warnings": quality_warnings,
             "reference_ranges": {
-                "sickling_index": "< 2.0%",
+                "sickling_index": "< 0.5%",
                 "circularity": "0.85 - 1.00",
                 "aspect_ratio": "1.00 - 1.25",
                 "anisocytosis": "11.5 - 14.5%"
