@@ -29,6 +29,7 @@ if PROJECT_ROOT not in sys.path:
 
 from src.segmentation import detect_field_of_view, fill_cell_holes
 from src.cell_geometry import estimate_smear_scale, analyze_cell_geometry
+from src.morphology import compute_cell_features, compute_smear_level_morphology_scores
 from src.report import generate_clinical_report_html
 
 
@@ -186,7 +187,8 @@ class SCADiagnosticPipeline:
                 "index": idx,
                 "contour": c,
                 "bbox": (bx, by, bw, bh),
-                "geom": geom
+                "geom": geom,
+                "features": compute_cell_features(c, gray)
             }
             cell_records.append(rec)
 
@@ -222,7 +224,8 @@ class SCADiagnosticPipeline:
         std_circ = float(np.std(circ_values)) if circ_values else 0.05
         mean_ar = float(np.mean(ar_values)) if ar_values else 1.15
         std_ar = float(np.std(ar_values)) if ar_values else 0.10
-        anisocytosis = float(np.std(diam_values) / (np.mean(diam_values) + 1e-6) * 100.0) if diam_values else 13.0
+        morph_scores = compute_smear_level_morphology_scores(cell_records)
+        anisocytosis = float(morph_scores["anisocytosis"]["value"]) if "anisocytosis" in morph_scores else (float(np.std(diam_values) / (np.mean(diam_values) + 1e-6) * 100.0) if diam_values else 13.0)
 
         # 6. Diagnostic Decision & Biophysical Veto Gate
         # Core Rule: A smear CANNOT be positive if confirmed sickling index < 2.5% or sickle count < 3
@@ -383,7 +386,9 @@ class SCADiagnosticPipeline:
                 "rejected_doublet_pairs": doublet_count,
                 "rejected_elliptocytes": elliptocyte_count,
                 "unresolved_clumps": morph_counts.get("UNRESOLVED_CLUMP", 0),
-                "debris_or_platelets": morph_counts.get("DEBRIS_OR_PLATELET", 0)
+                "debris_or_platelets": morph_counts.get("DEBRIS_OR_PLATELET", 0),
+                "anisocytosis": morph_scores.get("anisocytosis"),
+                "hypochromia": morph_scores.get("hypochromia")
             },
             "hematology_metrics": {
                 "total_rbc_count": total_true_rbcs,

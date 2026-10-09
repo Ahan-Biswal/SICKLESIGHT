@@ -92,6 +92,8 @@ async def analyze_smear_upload(
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
         
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -115,6 +117,8 @@ def analyze_smear_base64(payload: Base64AnalyzeRequest):
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
         
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -130,6 +134,13 @@ def _make_thumbnail_b64(img_path: str) -> Optional[str]:
     return base64.b64encode(buf).decode("utf-8")
 
 
+def _resolve_sample_path(rel_primary: str, rel_fallback: str) -> str:
+    primary = os.path.join(PROJECT_ROOT, rel_primary)
+    if os.path.exists(primary):
+        return primary
+    return os.path.join(PROJECT_ROOT, rel_fallback)
+
+
 @app.get("/api/samples")
 def get_sample_images():
     """
@@ -141,14 +152,14 @@ def get_sample_images():
          "Real-world clinical smear captured at 400x dry magnification (Clinically Negative)"),
         ("sample-lab-02.jpeg", "testing_images/sample_02.jpeg", "negative", "400x Lab Smear (Sample 02 - Stress Controls)",
          "Real-world smear containing benign ovalocytes/shear-stretched cells (Clinically Negative)"),
-        ("sample-neg-2.jpg", "datasets/Negative/Clear/2.jpg", "negative", "1000x Negative Control (2.jpg)",
+        ("sample-neg-2.jpg", _resolve_sample_path("testing_images/preset_neg_2.jpg", "datasets/Negative/Clear/2.jpg"), "negative", "1000x Negative Control (2.jpg)",
          "Normal healthy biconcave discocytes photographed under 1000x oil immersion"),
-        ("sample-pos-1.jpg", "datasets/Positive/Unlabelled/1.jpg", "positive", "1000x Positive Sickle Patient (1.jpg)",
+        ("sample-pos-1.jpg", _resolve_sample_path("testing_images/preset_pos_1.jpg", "datasets/Positive/Unlabelled/1.jpg"), "positive", "1000x Positive Sickle Patient (1.jpg)",
          "Patient smear exhibiting classic elongated drepanocytes with sharp spicules"),
     ]
     samples = []
-    for sid, rel_path, stype, sname, sdesc in samples_config:
-        full_path = os.path.join(PROJECT_ROOT, rel_path)
+    for sid, path, stype, sname, sdesc in samples_config:
+        full_path = path if os.path.isabs(path) else os.path.join(PROJECT_ROOT, path)
         b64 = _make_thumbnail_b64(full_path)
         if b64:
             samples.append({
@@ -168,8 +179,8 @@ def analyze_preset_sample(sample_id: str):
     path_map = {
         "sample-lab-01.jpeg": os.path.join(PROJECT_ROOT, "testing_images", "sample_01.jpeg"),
         "sample-lab-02.jpeg": os.path.join(PROJECT_ROOT, "testing_images", "sample_02.jpeg"),
-        "sample-neg-2.jpg": os.path.join(PROJECT_ROOT, "datasets", "Negative", "Clear", "2.jpg"),
-        "sample-pos-1.jpg": os.path.join(PROJECT_ROOT, "datasets", "Positive", "Unlabelled", "1.jpg"),
+        "sample-neg-2.jpg": _resolve_sample_path("testing_images/preset_neg_2.jpg", "datasets/Negative/Clear/2.jpg"),
+        "sample-pos-1.jpg": _resolve_sample_path("testing_images/preset_pos_1.jpg", "datasets/Positive/Unlabelled/1.jpg"),
     }
     
     p = path_map.get(sample_id)

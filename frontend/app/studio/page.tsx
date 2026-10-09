@@ -2,9 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import React, { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { DiagnosticResponse, BatchItem } from "../types";
-import { DotPattern } from "@/components/magicui/dot-pattern";
+import { DiagnosticResponse, BatchItem, SickleGalleryItem } from "../types";
 import { Lens } from "@/registry/magicui/lens";
 import {
   Microscope,
@@ -15,10 +13,8 @@ import {
   Sparkles,
   Cpu,
   User,
-  FileText,
   Download,
   Eye,
-  BookOpen,
 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { AuthModal } from "@/components/landing/auth-modal";
@@ -72,7 +68,7 @@ export default function DiagnosticDashboard() {
         if (stored && existing.name) {
           setSession(existing);
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
     };
@@ -618,36 +614,7 @@ export default function DiagnosticDashboard() {
 
 
 
-  // Morphology grade color helper
-  const getGradeBadge = (grade: string) => {
-    const g = grade.toLowerCase();
-    if (g.includes("normal") || g.includes("1+") || g.includes("slight")) {
-      return (
-        <span className="px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          {grade}
-        </span>
-      );
-    }
-    if (g.includes("mild")) {
-      return (
-        <span className="px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30">
-          {grade}
-        </span>
-      );
-    }
-    if (g.includes("moderate") || g.includes("2+")) {
-      return (
-        <span className="px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
-          {grade}
-        </span>
-      );
-    }
-    return (
-      <span className="px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30">
-        {grade}
-      </span>
-    );
-  };
+
 
   return (
     <div className="min-h-screen relative flex flex-col justify-between text-slate-100 selection:bg-sky-500 selection:text-white font-sans overflow-x-clip">
@@ -703,6 +670,12 @@ export default function DiagnosticDashboard() {
 
           {/* View Switcher Pills */}
           <div className="flex items-center space-x-2.5 self-start md:self-center shrink-0">
+            {session?.name && (
+              <div className="hidden lg:flex items-center space-x-1.5 px-3 py-1.5 rounded-full liquid-glass border border-white/15 text-xs text-slate-300">
+                <User className="w-3.5 h-3.5 text-sky-400" />
+                <span>Dr. {session.name}</span>
+              </div>
+            )}
             <div className="flex items-center p-1 rounded-full liquid-glass-elevated border border-white/20 shadow-lg">
               <button
                 onClick={() => setActiveTab("analysis")}
@@ -883,6 +856,15 @@ export default function DiagnosticDashboard() {
                         title="Sex (M/F)"
                       />
                     </div>
+                    <span className="text-white/20">|</span>
+                    <input
+                      type="text"
+                      value={referringPhysician}
+                      onChange={(e) => setReferringPhysician(e.target.value)}
+                      className="w-20 sm:w-28 bg-transparent text-xs font-medium text-slate-200 placeholder:text-slate-500 focus:outline-none px-1"
+                      placeholder="Physician"
+                      title="Referring Physician"
+                    />
                   </div>
 
                   {/* Run Screening Action Button */}
@@ -1293,7 +1275,7 @@ export default function DiagnosticDashboard() {
 
                         {/* Balanced 3-column / 4-column flow without orphaned items */}
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1 max-h-[220px] overflow-y-auto pr-1">
-                          {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: any, idx: number) => (
+                          {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: SickleGalleryItem, idx: number) => (
                             <div key={idx} className="p-2 rounded-2xl liquid-glass border border-white/15 text-center space-y-1 shadow-sm">
                               <div className="w-full h-14 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center border border-white/10">
                                 <img

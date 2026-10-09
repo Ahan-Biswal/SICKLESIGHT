@@ -93,10 +93,17 @@ def compute_cell_features(contour: np.ndarray, gray_img: np.ndarray) -> Dict[str
     # 6. Perimeter to Area
     peri_to_area = peri / (area + 1e-6)
 
-    # 7. Internal cell pixel intensity statistics & central pallor ratio
-    mask = np.zeros(gray_img.shape, dtype=np.uint8)
-    cv2.drawContours(mask, [contour], -1, 255, -1)
-    cell_pixels = gray_img[mask == 255]
+    # 7. Internal cell pixel intensity statistics & central pallor ratio (Local ROI)
+    if bw > 0 and bh > 0:
+        c_rel = contour - [bx, by]
+        roi_gray = gray_img[by:by + bh, bx:bx + bw]
+        c_mask = np.zeros((bh, bw), dtype=np.uint8)
+        cv2.drawContours(c_mask, [c_rel], -1, 255, -1)
+        cell_pixels = roi_gray[c_mask == 255]
+    else:
+        c_mask = np.zeros((1, 1), dtype=np.uint8)
+        cell_pixels = np.array([], dtype=np.uint8)
+
     if len(cell_pixels) > 0:
         mean_intensity = float(np.mean(cell_pixels))
         std_intensity = float(np.std(cell_pixels))
@@ -106,7 +113,6 @@ def compute_cell_features(contour: np.ndarray, gray_img: np.ndarray) -> Dict[str
 
     # 8. Central Pallor Ratio (Inner region relative area for hypochromia scoring)
     if len(cell_pixels) >= 15 and bw > 4 and bh > 4:
-        c_mask = mask[by:by + bh, bx:bx + bw]
         dist = cv2.distanceTransform(c_mask, cv2.DIST_L2, 3)
         max_d = float(np.max(dist))
         if max_d > 2.0:

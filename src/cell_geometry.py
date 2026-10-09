@@ -68,10 +68,17 @@ def compute_tip_curvatures(
     pts = contour.reshape(-1, 2).astype(np.float64)
 
     # Find the two vertices furthest apart (Maximum Feret / Polar tips)
-    # Using pairwise distance across contour vertices
-    diffs = pts[:, np.newaxis, :] - pts[np.newaxis, :, :]
-    dists_sq = np.sum(diffs ** 2, axis=-1)
-    idx1, idx2 = np.unravel_index(np.argmax(dists_sq), dists_sq.shape)
+    # The extreme distance on any polygon is strictly bounded by its convex hull vertices
+    hull_idx = cv2.convexHull(contour, returnPoints=False)
+    if hull_idx is not None and len(hull_idx) >= 2:
+        h_flat = hull_idx.flatten()
+        h_pts = pts[h_flat]
+        diffs = h_pts[:, np.newaxis, :] - h_pts[np.newaxis, :, :]
+        dists_sq = np.sum(diffs ** 2, axis=-1)
+        h1, h2 = np.unravel_index(np.argmax(dists_sq), dists_sq.shape)
+        idx1, idx2 = int(h_flat[h1]), int(h_flat[h2])
+    else:
+        idx1, idx2 = 0, n_pts // 2
 
     radii_um = []
     # k neighborhood size: ~5% of contour perimeter points

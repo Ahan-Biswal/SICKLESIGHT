@@ -19,6 +19,17 @@ import {
   Lock,
 } from "lucide-react";
 
+const sections = [
+  { id: "overview", num: "01", title: "Clinical Context & WSI Pipeline", icon: Microscope },
+  { id: "biophysical-invariant", num: "02", title: "The Biophysical Invariant Engine", icon: Compass },
+  { id: "optical-micrometry", num: "03", title: "Self-Calibrating Micrometry", icon: Zap },
+  { id: "confounder-matrix", num: "04", title: "Confounder Elimination Matrix", icon: Layers },
+  { id: "icsh-staging", num: "05", title: "ICSH 2015 Diagnostic Staging", icon: ShieldCheck },
+  { id: "ml-benchmarks", num: "06", title: "Model Benchmarks & Validation", icon: Activity },
+  { id: "api-reference", num: "07", title: "REST API Specification", icon: Terminal },
+  { id: "security-retention", num: "08", title: "Zero-Retention & Privacy", icon: Lock },
+];
+
 export default function DocumentationPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -35,17 +46,6 @@ export default function DocumentationPage() {
     setAuthModalMode(mode);
     setIsAuthModalOpen(true);
   };
-
-  const sections = [
-    { id: "overview", num: "01", title: "Clinical Context & WSI Pipeline", icon: Microscope },
-    { id: "biophysical-invariant", num: "02", title: "The Biophysical Invariant Engine", icon: Compass },
-    { id: "optical-micrometry", num: "03", title: "Self-Calibrating Micrometry", icon: Zap },
-    { id: "confounder-matrix", num: "04", title: "Confounder Elimination Matrix", icon: Layers },
-    { id: "icsh-staging", num: "05", title: "ICSH 2015 Diagnostic Staging", icon: ShieldCheck },
-    { id: "ml-benchmarks", num: "06", title: "Model Benchmarks & Validation", icon: Activity },
-    { id: "api-reference", num: "07", title: "REST API Specification", icon: Terminal },
-    { id: "security-retention", num: "08", title: "Zero-Retention & Privacy", icon: Lock },
-  ];
 
   // IntersectionObserver to dynamically highlight active sticky left nav item
   useEffect(() => {

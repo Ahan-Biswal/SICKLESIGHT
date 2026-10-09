@@ -39,9 +39,11 @@ export const AuthModal = ({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  useEffect(() => {
+  const [prevDefaultMode, setPrevDefaultMode] = useState<"login" | "register">(defaultMode);
+  if (defaultMode !== prevDefaultMode) {
+    setPrevDefaultMode(defaultMode);
     setMode(defaultMode);
-  }, [defaultMode]);
+  }
 
   // Prevent background scroll when modal is open
   useEffect(() => {
@@ -133,10 +135,11 @@ export const AuthModal = ({
         onClose();
         router.push("/studio");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : "Authentication failed. Please verify credentials.";
       setMessage({
         type: "error",
-        text: err.message || "Authentication failed. Please verify credentials.",
+        text: errorMsg,
       });
     } finally {
       setLoading(false);

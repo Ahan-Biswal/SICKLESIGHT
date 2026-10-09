@@ -29,7 +29,7 @@ export const LandingNavbar = ({ onOpenAuth, onLaunchStudio, currentPath = "/docs
         } else {
           setSession(null);
         }
-      } catch (e) {
+      } catch {
         setSession(null);
       }
     };

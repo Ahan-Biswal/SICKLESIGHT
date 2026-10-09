@@ -19,7 +19,7 @@ export default function LandingPage() {
         setAuthModalMode("login");
         setIsAuthModalOpen(true);
       }
-    } catch (e) {
+    } catch {
       setAuthModalMode("login");
       setIsAuthModalOpen(true);
     }

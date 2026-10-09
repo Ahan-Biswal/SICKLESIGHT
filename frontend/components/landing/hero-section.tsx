@@ -7,7 +7,6 @@ import {
   CircleUserRound,
   Menu,
   X,
-  Sparkles,
 } from "lucide-react";
 
 interface HeroSectionProps {
@@ -29,7 +28,7 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
         } else {
           setSession(null);
         }
-      } catch (e) {
+      } catch {
         setSession(null);
       }
     };
