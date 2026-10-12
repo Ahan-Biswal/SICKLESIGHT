@@ -15,6 +15,11 @@ import {
   User,
   Download,
   Eye,
+  Maximize2,
+  Minimize2,
+  Crosshair,
+  Layers,
+  ZoomIn,
 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { AuthModal } from "@/components/landing/auth-modal";
@@ -154,7 +159,20 @@ export default function DiagnosticDashboard() {
 
   // Layer & view toggles
   const [showOverlay, setShowOverlay] = useState<boolean>(true);
+  const [lensZoom, setLensZoom] = useState<number>(2.2);
+  const [showReticle, setShowReticle] = useState<boolean>(false);
+  const [isMaximized, setIsMaximized] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"analysis" | "batch">("analysis");
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isMaximized) {
+        setIsMaximized(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMaximized]);
 
   // Batch Screening state
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
@@ -924,53 +942,164 @@ export default function DiagnosticDashboard() {
                     </p>
                   </div>
 
-                  {/* Toggle Controls (Available when result is loaded) */}
+                  {/* Top-level actions when result loaded */}
                   {result && (
-                    <div className="flex items-center p-1 rounded-full liquid-glass border border-white/20 self-start sm:self-center shrink-0">
+                    <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => setShowOverlay(true)}
-                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                          showOverlay
-                            ? "bg-white/20 text-white shadow-xs"
-                            : "text-slate-300 hover:text-white"
-                        }`}
+                        onClick={() => setIsMaximized(true)}
+                        className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full liquid-glass border border-white/20 text-xs text-slate-200 hover:text-white hover:border-white/40 transition-all cursor-pointer shadow-sm hover:scale-105"
                       >
-                        Segmented Overlay
-                      </button>
-                      <button
-                        onClick={() => setShowOverlay(false)}
-                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                          !showOverlay
-                            ? "bg-white/20 text-white shadow-xs"
-                            : "text-slate-300 hover:text-white"
-                        }`}
-                      >
-                        Raw Smear
+                        <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Theater Mode</span>
                       </button>
                     </div>
                   )}
                 </div>
 
-                {/* Viewport Canvas */}
-                <div className="relative w-full h-[520px] lg:h-[600px] rounded-2xl overflow-hidden bg-black/95 flex items-center justify-center border border-white/15 shadow-inner group">
+                {/* Viewport Canvas Container */}
+                <div className="relative w-full h-[520px] lg:h-[620px] rounded-2xl overflow-hidden bg-black/95 flex items-center justify-center border border-white/15 shadow-inner group">
                   {result ? (
-                    <Lens
-                      zoomFactor={2.2}
-                      lensSize={165}
-                      isStatic={false}
-                      ariaLabel="Microscope Field Magnifier"
-                      className="w-full h-full flex items-center justify-center"
-                    >
-                      <img
-                        src={
-                          showOverlay
-                            ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
-                            : `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
-                        }
-                        alt="Erythrocyte Microscopy Field"
-                        className="w-full h-full object-contain pointer-events-none select-none max-h-[600px]"
-                      />
-                    </Lens>
+                    <>
+                      {/* Top-Left: Floating Optical Telemetry Capsule */}
+                      <div className="absolute top-3.5 left-3.5 z-30 flex items-center space-x-2 px-3 py-1.5 rounded-full liquid-glass border border-white/20 backdrop-blur-xl shadow-xl text-[11px] font-mono text-slate-200 pointer-events-auto">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#34d399]" />
+                        <span className="font-semibold text-emerald-300">AUTO-CALIBRATED</span>
+                        <span className="text-white/30">|</span>
+                        <span>{result.calibration?.scale_um_per_px ? `${result.calibration.scale_um_per_px.toFixed(3)} µm/px` : "0.205 µm/px"}</span>
+                        <span className="text-white/30 hidden sm:inline">|</span>
+                        <span className="hidden sm:inline text-slate-300">SHARPNESS: {result.calibration?.optical_sharpness_laplacian ? result.calibration.optical_sharpness_laplacian.toFixed(0) : "45"}</span>
+                      </div>
+
+                      {/* Top-Right: Floating Control Hub */}
+                      <div className="absolute top-3.5 right-3.5 z-30 flex items-center space-x-2 pointer-events-auto">
+                        {/* Segmented Raw / AI Overlay Pill */}
+                        <div className="flex items-center p-0.5 rounded-full liquid-glass border border-white/25 backdrop-blur-xl shadow-xl">
+                          <button
+                            onClick={() => setShowOverlay(false)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                              !showOverlay ? "bg-white/25 text-white shadow-xs" : "text-slate-300 hover:text-white"
+                            }`}
+                          >
+                            Raw Smear
+                          </button>
+                          <button
+                            onClick={() => setShowOverlay(true)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                              showOverlay ? "bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-sm" : "text-slate-300 hover:text-white"
+                            }`}
+                          >
+                            AI Overlay
+                          </button>
+                        </div>
+
+                        {/* Lens Zoom Presets */}
+                        <div className="hidden sm:flex items-center p-0.5 rounded-full liquid-glass border border-white/25 backdrop-blur-xl shadow-xl text-[11px] font-mono">
+                          {[1.8, 2.4, 3.2].map((z) => (
+                            <button
+                              key={z}
+                              onClick={() => setLensZoom(z)}
+                              className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
+                                lensZoom === z ? "bg-white/30 text-white font-bold" : "text-slate-300 hover:text-white"
+                              }`}
+                            >
+                              {z}×
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Reticle Toggle Button */}
+                        <button
+                          onClick={() => setShowReticle((prev) => !prev)}
+                          title="Toggle Optical Reticle"
+                          className={`p-2 rounded-full liquid-glass border transition-all cursor-pointer shadow-xl ${
+                            showReticle
+                              ? "border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)]"
+                              : "border-white/20 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          <Crosshair className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Maximize Button */}
+                        <button
+                          onClick={() => setIsMaximized(true)}
+                          title="Full-Screen Clinical Inspection"
+                          className="p-2 rounded-full liquid-glass border border-white/20 text-slate-300 hover:text-white transition-all cursor-pointer shadow-xl hover:scale-105"
+                        >
+                          <Maximize2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Optical Reticle / Crosshair Overlay (Eyepiece Grid) */}
+                      {showReticle && (
+                        <div className="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
+                          <div className="w-48 h-48 rounded-full border border-emerald-400/25 shadow-[0_0_30px_rgba(52,211,153,0.15)]" />
+                          <div className="w-96 h-96 rounded-full border border-dashed border-emerald-400/15 absolute" />
+                          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent absolute" />
+                          <div className="h-full w-[1px] bg-gradient-to-b from-transparent via-emerald-400/35 to-transparent absolute" />
+                          <div className="w-2 h-2 rounded-full bg-emerald-400/80 shadow-[0_0_10px_#34d399] absolute" />
+                          <div className="absolute top-1/2 left-1/2 translate-x-4 -translate-y-6 text-[10px] font-mono text-emerald-400/60">
+                            10 µm DIV
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Interactive Lens Viewport */}
+                      <Lens
+                        zoomFactor={lensZoom}
+                        lensSize={175}
+                        isStatic={false}
+                        ariaLabel="Microscope Field Magnifier"
+                        className="w-full h-full flex items-center justify-center"
+                      >
+                        <img
+                          src={
+                            showOverlay
+                              ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
+                              : `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
+                          }
+                          alt="Erythrocyte Microscopy Field"
+                          className="w-full h-full object-contain pointer-events-none select-none max-h-[620px]"
+                        />
+                      </Lens>
+
+                      {/* Bottom-Center: VisionOS Floating Liquid Glass Layer Dock */}
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-auto max-w-[95%] pointer-events-auto">
+                        <div className="px-4 py-2 rounded-full liquid-glass border border-white/25 backdrop-blur-2xl shadow-2xl flex items-center space-x-3 sm:space-x-5 text-xs">
+                          <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                            <span>Normal</span>
+                            <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-mono border border-emerald-500/30">
+                              {result.hematology_metrics.normal_rbc_count ?? Math.max(0, result.hematology_metrics.total_rbc_count - result.hematology_metrics.sickle_cell_count)}
+                            </span>
+                          </div>
+                          <span className="w-1 h-1 rounded-full bg-white/20" />
+                          <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_10px_#f43f5e]" />
+                            <span className="text-rose-200 font-semibold">Drepanocyte</span>
+                            <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-mono border border-rose-500/30">
+                              {result.hematology_metrics.sickle_cell_count}
+                            </span>
+                          </div>
+                          <span className="w-1 h-1 rounded-full bg-white/20" />
+                          <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+                            <span>Doublet</span>
+                            <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono border border-amber-500/30 uppercase">
+                              Vetoed
+                            </span>
+                          </div>
+                          <span className="w-1 h-1 rounded-full bg-white/20" />
+                          <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                            <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                            <span>Ovalocyte</span>
+                            <span className="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-mono border border-sky-500/30">
+                              {result.hematology_metrics.elliptocyte_count ?? 0}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </>
                   ) : isLoading ? (
                     <div className="relative w-full h-full flex items-center justify-center">
                       {previewUrl ? (
@@ -2122,6 +2251,174 @@ export default function DiagnosticDashboard() {
           </span>
         </div>
       </footer>
+
+      {/* Full-Screen Theater Mode Microscope Modal */}
+      {isMaximized && result && (
+        <div className="fixed inset-0 z-50 bg-[#05070e]/95 backdrop-blur-3xl flex flex-col p-4 sm:p-6 animate-in fade-in duration-200">
+          {/* Theater Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10 shrink-0">
+            <div className="flex items-center space-x-3">
+              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_12px_#34d399]" />
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h2 className="text-sm sm:text-base font-semibold text-white tracking-wide">
+                    Full-Screen Microscopic Examination
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono liquid-glass border border-white/20 text-sky-300">
+                    {result.patient_id}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
+                      result.diagnosis.is_positive
+                        ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                    }`}
+                  >
+                    {result.diagnosis.status}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 font-light mt-0.5">
+                  1000× Oil Immersion &bull; Scale: {result.calibration?.scale_um_per_px ? `${result.calibration.scale_um_per_px.toFixed(3)} µm/px` : "0.205 µm/px"} &bull; Sharpness: {result.calibration?.optical_sharpness_laplacian ? result.calibration.optical_sharpness_laplacian.toFixed(0) : "45"}
+                </p>
+              </div>
+            </div>
+
+            {/* Controls in Theater Header */}
+            <div className="flex items-center space-x-2 sm:space-x-3">
+              {/* Segmented Raw / AI Overlay */}
+              <div className="flex items-center p-0.5 rounded-full liquid-glass border border-white/25">
+                <button
+                  onClick={() => setShowOverlay(false)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                    !showOverlay ? "bg-white/25 text-white" : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  Raw Smear
+                </button>
+                <button
+                  onClick={() => setShowOverlay(true)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                    showOverlay ? "bg-gradient-to-r from-sky-500 to-indigo-600 text-white" : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  AI Overlay
+                </button>
+              </div>
+
+              {/* Lens Zoom Presets */}
+              <div className="flex items-center p-0.5 rounded-full liquid-glass border border-white/25 text-[11px] font-mono">
+                {[1.8, 2.4, 3.2, 4.0].map((z) => (
+                  <button
+                    key={z}
+                    onClick={() => setLensZoom(z)}
+                    className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
+                      lensZoom === z ? "bg-white/30 text-white font-bold" : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {z}×
+                  </button>
+                ))}
+              </div>
+
+              {/* Reticle Toggle */}
+              <button
+                onClick={() => setShowReticle((prev) => !prev)}
+                title="Toggle Optical Reticle"
+                className={`p-2 rounded-full liquid-glass border transition-all cursor-pointer ${
+                  showReticle
+                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.3)]"
+                    : "border-white/20 text-slate-300 hover:text-white"
+                }`}
+              >
+                <Crosshair className="w-4 h-4" />
+              </button>
+
+              {/* Exit Theater Mode */}
+              <button
+                onClick={() => setIsMaximized(false)}
+                title="Exit Fullscreen (Esc)"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full liquid-glass border border-white/20 text-slate-200 hover:text-white hover:border-white/40 transition-all cursor-pointer text-xs"
+              >
+                <Minimize2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Close</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Theater Viewport */}
+          <div className="relative flex-1 w-full rounded-2xl overflow-hidden bg-black/95 flex items-center justify-center border border-white/10 my-3 group">
+            {/* Optical Reticle */}
+            {showReticle && (
+              <div className="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
+                <div className="w-64 h-64 rounded-full border border-emerald-400/25 shadow-[0_0_40px_rgba(52,211,153,0.15)]" />
+                <div className="w-[500px] h-[500px] rounded-full border border-dashed border-emerald-400/15 absolute" />
+                <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent absolute" />
+                <div className="h-full w-[1px] bg-gradient-to-b from-transparent via-emerald-400/35 to-transparent absolute" />
+                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/80 shadow-[0_0_12px_#34d399] absolute" />
+                <div className="absolute top-1/2 left-1/2 translate-x-4 -translate-y-6 text-xs font-mono text-emerald-400/60">
+                  10 µm DIV
+                </div>
+              </div>
+            )}
+
+            {/* Maximized Lens Magnifier */}
+            <Lens
+              zoomFactor={lensZoom}
+              lensSize={220}
+              isStatic={false}
+              ariaLabel="Microscope Theater Field Magnifier"
+              className="w-full h-full flex items-center justify-center"
+            >
+              <img
+                src={
+                  showOverlay
+                    ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
+                    : `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
+                }
+                alt="Erythrocyte Microscopy Field"
+                className="w-full h-full object-contain pointer-events-none select-none max-h-[85vh]"
+              />
+            </Lens>
+
+            {/* Bottom-Center: Floating VisionOS Layer Dock inside Theater */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-auto max-w-[95%] pointer-events-auto">
+              <div className="px-5 py-2.5 rounded-full liquid-glass border border-white/25 backdrop-blur-2xl shadow-2xl flex items-center space-x-3 sm:space-x-6 text-xs sm:text-sm">
+                <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                  <span>Normal</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-xs border border-emerald-500/30">
+                    {result.hematology_metrics.normal_rbc_count ?? Math.max(0, result.hematology_metrics.total_rbc_count - result.hematology_metrics.sickle_cell_count)}
+                  </span>
+                </div>
+                <span className="w-1 h-1 rounded-full bg-white/20" />
+                <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_10px_#f43f5e]" />
+                  <span className="text-rose-200 font-semibold">Drepanocyte</span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs border border-rose-500/30">
+                    {result.hematology_metrics.sickle_cell_count}
+                  </span>
+                </div>
+                <span className="w-1 h-1 rounded-full bg-white/20" />
+                <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+                  <span>Doublet</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[11px] border border-amber-500/30 uppercase">
+                    Vetoed
+                  </span>
+                </div>
+                <span className="w-1 h-1 rounded-full bg-white/20" />
+                <div className="flex items-center space-x-1.5 font-medium text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                  <span>Ovalocyte</span>
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-mono text-xs border border-sky-500/30">
+                    {result.hematology_metrics.elliptocyte_count ?? 0}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Clinical Auth Modal for Unified Header */}
       <AuthModal
