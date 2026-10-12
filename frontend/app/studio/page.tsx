@@ -20,6 +20,16 @@ import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { AuthModal } from "@/components/landing/auth-modal";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
+async function requestAnalysis(formData: FormData): Promise<Response> {
+  try {
+    const res = await fetch("/api/analyze", { method: "POST", body: formData });
+    if (res.ok) return res;
+  } catch {}
+  // Direct browser fallback to Render if Vercel serverless proxy times out or aborts
+  const directUrl = (process.env.NEXT_PUBLIC_API_URL || "https://sicklesight-api.onrender.com").replace(/\/+$/, "");
+  return fetch(`${directUrl}/api/analyze`, { method: "POST", body: formData });
+}
+
 export default function DiagnosticDashboard() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -285,10 +295,7 @@ export default function DiagnosticDashboard() {
         formData.append("patient_name", (item.patientName || "").trim());
         formData.append("referring_physician", referringPhysician);
 
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          body: formData,
-        });
+        const res = await requestAnalysis(formData);
 
         const data = await res.json();
         const durationMs = Math.round(performance.now() - startT);
@@ -552,10 +559,7 @@ export default function DiagnosticDashboard() {
       formData.append("sex", sex);
       formData.append("referring_physician", referringPhysician);
 
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        body: formData,
-      });
+      const res = await requestAnalysis(formData);
 
       const data = await res.json();
       if (!res.ok || !data.success) {

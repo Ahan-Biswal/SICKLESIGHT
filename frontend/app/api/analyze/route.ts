@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import demoData from "@/lib/demo-data.json";
 
-const BACKEND_URL =
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+const BACKEND_URL = (
   process.env.BACKEND_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   (process.env.NODE_ENV === "production"
     ? "https://sicklesight-api.onrender.com"
-    : "http://127.0.0.1:8000");
+    : "http://127.0.0.1:8000")
+).replace(/\/+$/, "");
 
 function getFallbackData(
   filename: string,
