@@ -1170,96 +1170,261 @@ export default function DiagnosticDashboard() {
                       </div>
                     </div>
 
-                    {/* Section 2: Morphometric & Quantitative Telemetry Strip */}
-                    <div className="p-5 sm:p-6 space-y-3.5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl">
-                      <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                    {/* Section 2: Interactive Diagnostic Bento Grid (Phase 2) */}
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between px-1">
                         <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center space-x-2">
-                          <span className="w-2 h-2 rounded-full bg-sky-400" />
-                          <span>Morphometric Telemetry</span>
+                          <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                          <span>Diagnostic Telemetry Bento</span>
                         </h3>
-                        <span className="text-[11px] text-slate-400 font-light">ICSH 2015 Criteria</span>
+                        <span className="text-[11px] text-slate-400 font-mono">ICSH 2015 Spec</span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        {/* Sickling Index */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            Sickling Index
-                          </span>
-                          <div className="my-1.5">
-                            <span className={`text-xl font-extrabold ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-400" : "text-emerald-400"}`}>
-                              {result.hematology_metrics.sickling_index_pct}%
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {/* Bento Card 1: Hero Sickling Index & Severity Gauge */}
+                        <div className="p-4 sm:p-5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl flex flex-col justify-between relative overflow-hidden group">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                                Sickling Index
+                              </span>
+                              <div className="text-[11px] text-slate-400 font-light mt-0.5">
+                                Pathognomonic Ratio
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
+                                result.diagnosis.is_positive
+                                  ? "bg-rose-500/20 text-rose-300 border-rose-500/30 shadow-[0_0_10px_rgba(244,63,94,0.2)]"
+                                  : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                              }`}
+                            >
+                              {result.diagnosis.severity_grade || (result.diagnosis.is_positive ? "Positive" : "Normal")}
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 0.5%</span>
+
+                          {/* Radial Progress & Animated Metric Roll */}
+                          <div className="my-3 flex items-center space-x-4">
+                            <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                              <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                                <path
+                                  className="text-white/10"
+                                  strokeWidth="3.2"
+                                  stroke="currentColor"
+                                  fill="none"
+                                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                />
+                                <path
+                                  className={result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-500" : "text-emerald-400"}
+                                  strokeDasharray={`${Math.min(100, Math.max(8, result.hematology_metrics.sickling_index_pct * 12))}, 100`}
+                                  strokeLinecap="round"
+                                  strokeWidth="3.2"
+                                  stroke="currentColor"
+                                  fill="none"
+                                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                />
+                              </svg>
+                              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span className={`text-base font-black tracking-tight ${result.hematology_metrics.sickling_index_pct > 0.5 ? "text-rose-400" : "text-emerald-400"}`}>
+                                  {result.hematology_metrics.sickling_index_pct}%
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1 text-xs">
+                              <div className="flex items-center space-x-2 text-slate-200">
+                                <span className="text-slate-400 font-light">Confirmed Sickles:</span>
+                                <span className="font-bold font-mono text-rose-300">{result.hematology_metrics.sickle_cell_count}</span>
+                              </div>
+                              <div className="flex items-center space-x-2 text-slate-200">
+                                <span className="text-slate-400 font-light">Threshold Limit:</span>
+                                <span className="font-mono text-slate-300">&le; 0.50%</span>
+                              </div>
+                              <div className="text-[10px] text-slate-400 font-light pt-0.5">
+                                {result.hematology_metrics.sickling_index_pct > 0.5 ? "Exceeds clinical discrimination baseline" : "Within non-sickled physiological bounds"}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="w-full pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Diagnostic Reliability</span>
+                            <span className="font-semibold text-white">{result.diagnosis.screening_agreement} Concordance</span>
+                          </div>
                         </div>
 
-                        {/* Sickle Count */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            Sickle Count
-                          </span>
-                          <div className="my-1.5">
-                            <span className={`text-xl font-extrabold ${result.hematology_metrics.sickle_cell_count > 0 ? "text-rose-400" : "text-emerald-400"}`}>
-                              {result.hematology_metrics.sickle_cell_count}
+                        {/* Bento Card 2: Cell Population Distribution Stacked Bar */}
+                        <div className="p-4 sm:p-5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl flex flex-col justify-between">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                                Erythrocyte Population
+                              </span>
+                              <div className="text-[11px] text-slate-400 font-light mt-0.5">
+                                {result.hematology_metrics.total_rbc_count} Segmented Cells
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono liquid-glass border border-white/20 text-sky-300">
+                              100% Field
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-light">Candidate forms</span>
+
+                          {/* Stacked Proportional Bar */}
+                          {(() => {
+                            const total = Math.max(1, result.hematology_metrics.total_rbc_count);
+                            const sickles = result.hematology_metrics.sickle_cell_count;
+                            const elliptos = result.hematology_metrics.elliptocyte_count ?? 0;
+                            const normal = result.hematology_metrics.normal_rbc_count ?? Math.max(0, total - sickles - elliptos);
+                            const normalPct = Math.max(2, (normal / total) * 100);
+                            const sicklePct = sickles > 0 ? Math.max(4, (sickles / total) * 100) : 0;
+                            const elliptoPct = elliptos > 0 ? Math.max(3, (elliptos / total) * 100) : 0;
+                            return (
+                              <div className="my-3 space-y-2">
+                                <div className="h-3 w-full rounded-full bg-white/5 overflow-hidden flex p-0.5 border border-white/10">
+                                  <div style={{ width: `${normalPct}%` }} className="h-full bg-emerald-400 rounded-l-full transition-all" title={`Normal: ${normal}`} />
+                                  {sicklePct > 0 && (
+                                    <div style={{ width: `${sicklePct}%` }} className="h-full bg-rose-500 animate-pulse transition-all" title={`Sickles: ${sickles}`} />
+                                  )}
+                                  {elliptoPct > 0 && (
+                                    <div style={{ width: `${elliptoPct}%` }} className="h-full bg-sky-400 transition-all" title={`Ovalocytes: ${elliptos}`} />
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+                                  <div className="p-1.5 rounded-xl liquid-glass border border-white/10 text-center">
+                                    <span className="text-emerald-400 font-bold block">{normal}</span>
+                                    <span className="text-[10px] text-slate-400">Normal</span>
+                                  </div>
+                                  <div className="p-1.5 rounded-xl liquid-glass border border-white/10 text-center">
+                                    <span className="text-rose-400 font-bold block">{sickles}</span>
+                                    <span className="text-[10px] text-slate-400">Sickles</span>
+                                  </div>
+                                  <div className="p-1.5 rounded-xl liquid-glass border border-white/10 text-center">
+                                    <span className="text-sky-400 font-bold block">{elliptos}</span>
+                                    <span className="text-[10px] text-slate-400">Ovalocytes</span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
+                          <div className="w-full pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Doublet Filtering</span>
+                            <span className="text-amber-300 font-medium">Clumps Vetoed</span>
+                          </div>
                         </div>
 
-                        {/* Total RBCs */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            Total RBCs
-                          </span>
-                          <div className="my-1.5">
-                            <span className="text-xl font-extrabold text-white">
-                              {result.hematology_metrics.total_rbc_count}
+                        {/* Bento Card 3: Biophysical Curvature & ICSH Veto Gate */}
+                        <div className="p-4 sm:p-5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl flex flex-col justify-between">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                                Biophysical Invariants
+                              </span>
+                              <div className="text-[11px] text-slate-400 font-light mt-0.5">
+                                ICSH Tip Curvature Gate
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center space-x-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              <span>Active</span>
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-light">Segmented field</span>
+
+                          <div className="my-2.5 space-y-2 text-xs">
+                            <div className="p-2 rounded-xl liquid-glass border border-white/10 flex items-center justify-between">
+                              <span className="text-slate-300">Apex Curvature (R_tip)</span>
+                              <span className="font-mono font-bold text-sky-300">&le; 1.10 &micro;m</span>
+                            </div>
+                            <div className="p-2 rounded-xl liquid-glass border border-white/10 flex items-center justify-between">
+                              <span className="text-slate-300">Mean Circularity</span>
+                              <div className="text-right">
+                                <span className="font-mono font-bold text-white">{result.hematology_metrics.mean_circularity}</span>
+                                <span className="text-[10px] text-slate-400 ml-1.5">(norm ~0.64)</span>
+                              </div>
+                            </div>
+                            <div className="p-2 rounded-xl liquid-glass border border-white/10 flex items-center justify-between">
+                              <span className="text-slate-300">Mean Aspect Ratio</span>
+                              <div className="text-right">
+                                <span className="font-mono font-bold text-white">{result.hematology_metrics.mean_aspect_ratio}</span>
+                                <span className="text-[10px] text-slate-400 ml-1.5">(norm &lt;1.3)</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="w-full pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Veto Discrimination</span>
+                            <span className="text-emerald-300 font-medium">Artifacts Rejection ON</span>
+                          </div>
                         </div>
 
-                        {/* Circularity & AR (Separated neatly to prevent any string truncation) */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            Circularity
-                          </span>
-                          <div className="my-1.5">
-                            <span className="text-xl font-extrabold text-white">
-                              {result.hematology_metrics.mean_circularity}
-                            </span>
-                            <span className="text-[10px] font-medium text-slate-400 block mt-0.5">
-                              AR: {result.hematology_metrics.mean_aspect_ratio}
+                        {/* Bento Card 4: Morphological Variation / Anisocytosis & Hypochromia */}
+                        <div className="p-4 sm:p-5 rounded-3xl liquid-glass-elevated border border-white/20 shadow-2xl backdrop-blur-2xl flex flex-col justify-between">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
+                                Morphological Spread
+                              </span>
+                              <div className="text-[11px] text-slate-400 font-light mt-0.5">
+                                Size & Hemoglobin Variation
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono liquid-glass border border-white/20 text-slate-300">
+                              RDW / Hypo
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-light">Discoid norm: ~0.64</span>
-                        </div>
 
-                        {/* RDW-CV (Anisocytosis) */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            RDW-CV (Aniso)
-                          </span>
-                          <div className="my-1.5">
-                            <span className="text-xl font-extrabold text-white">
-                              {result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index}%
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 14.5%</span>
-                        </div>
+                          <div className="my-2.5 space-y-3">
+                            {/* RDW Bar */}
+                            {(() => {
+                              const anisoVal = Number(result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index ?? 0);
+                              return (
+                                <div>
+                                  <div className="flex items-center justify-between text-xs mb-1">
+                                    <span className="text-slate-300">RDW-CV (Anisocytosis)</span>
+                                    <span className={`font-mono font-bold ${anisoVal > 14.5 ? "text-amber-300" : "text-white"}`}>
+                                      {anisoVal.toFixed(1)}%
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                    <div
+                                      style={{ width: `${Math.min(100, (anisoVal / 25) * 100)}%` }}
+                                      className={`h-full rounded-full ${anisoVal > 14.5 ? "bg-amber-400" : "bg-emerald-400"}`}
+                                    />
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 block mt-0.5">Ref: &le; 14.5%</span>
+                                </div>
+                              );
+                            })()}
 
-                        {/* Hypochromia */}
-                        <div className="p-3.5 rounded-2xl liquid-glass border border-white/15 flex flex-col justify-between">
-                          <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider block">
-                            Hypochromia
-                          </span>
-                          <div className="my-1.5">
-                            <span className="text-xl font-extrabold text-white">
-                              {result.morphological_findings?.hypochromia?.value ?? 0.0}%
+                            {/* Hypochromia Bar */}
+                            {(() => {
+                              const hypoVal = Number(result.morphological_findings?.hypochromia?.value ?? 0);
+                              return (
+                                <div>
+                                  <div className="flex items-center justify-between text-xs mb-1">
+                                    <span className="text-slate-300">Hypochromia Index</span>
+                                    <span className={`font-mono font-bold ${hypoVal > 47.5 ? "text-amber-300" : "text-white"}`}>
+                                      {hypoVal.toFixed(1)}%
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                    <div
+                                      style={{ width: `${Math.min(100, (hypoVal / 60) * 100)}%` }}
+                                      className={`h-full rounded-full ${hypoVal > 47.5 ? "bg-amber-400" : "bg-teal-400"}`}
+                                    />
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 block mt-0.5">Ref: &le; 47.5%</span>
+                                </div>
+                              );
+                            })()}
+                          </div>
+
+                          <div className="w-full pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Cytometric Spread</span>
+                            <span className="text-slate-200">
+                              {(result.morphological_findings?.anisocytosis?.value ?? result.hematology_metrics.anisocytosis_index) > 14.5 ? "Elevated Heterogeneity" : "Homogeneous Field"}
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-light">Ref: &le; 47.5%</span>
                         </div>
                       </div>
                     </div>
