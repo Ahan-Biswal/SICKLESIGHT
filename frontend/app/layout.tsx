@@ -34,11 +34,6 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-500 selection:text-white transition-colors duration-200 font-sans">
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{fetch("https://sicklesight-api.onrender.com/api/health",{mode:"no-cors"}).catch(()=>{})}catch(e){}`,
-          }}
-        />
         {children}
       </body>
     </html>
