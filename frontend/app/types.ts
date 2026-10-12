@@ -66,11 +66,6 @@ export interface DiagnosticResponse {
   patient_id: string;
   diagnosis: DiagnosisResult;
   image_quality?: string;
-  calibration?: {
-    scale_um_per_px: number;
-    optical_sharpness_laplacian: number;
-    normal_anchor_reference_um: number;
-  };
   hematology_metrics: HematologyMetrics;
   morphological_findings?: MorphologicalFindings;
   reference_ranges: ReferenceRanges;
