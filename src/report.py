@@ -56,8 +56,7 @@ def generate_clinical_report_html(
             <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; text-align: center; background: #fafafa;">
                 <img src="data:image/jpeg;base64,{g['crop_b64']}" style="width: 80px; height: 80px; object-fit: contain; border-radius: 4px;" alt="Sickle cell {i}">
                 <div style="font-size: 10px; color: #475569; margin-top: 4px;">
-                    <b>AR:</b> {g['aspect_ratio']}<br>
-                    <b>R<sub>tip</sub>:</b> {g.get('r_tip_min_um', 'N/A')} µm
+                    <b>AR:</b> {g['aspect_ratio']}
                 </div>
             </div>
             """)
@@ -232,16 +231,8 @@ def generate_clinical_report_html(
                 <span>{date_str}</span>
             </div>
             <div class="patient-cell">
-                <b>Referring Physician</b>
-                <span>{safe_physician}</span>
-            </div>
-            <div class="patient-cell">
                 <b>Optical Scale</b>
                 <span>{cal.get('scale_um_per_px', 0.25)} µm/px</span>
-            </div>
-            <div class="patient-cell">
-                <b>Microscope NA Anchor</b>
-                <span>7.8 µm (Discocyte)</span>
             </div>
             <div class="patient-cell">
                 <b>Optical Sharpness</b>
@@ -305,7 +296,7 @@ def generate_clinical_report_html(
                     <td><b>Rejected Elliptocytes / Ovalocytes</b></td>
                     <td>{morph.get('rejected_elliptocytes', 0)}</td>
                     <td>&lt; 5%</td>
-                    <td>Filtered via blunt tip curvature (R<sub>tip</sub> &gt; 1.2 µm)</td>
+                    <td>Filtered via blunt rounded poles (no sharp sickle tips)</td>
                 </tr>
                 <tr>
                     <td><b>Mean Aspect Ratio</b></td>

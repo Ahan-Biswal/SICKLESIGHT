@@ -27,7 +27,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.segmentation import extract_smear_contours
+from src.segmentation import extract_smear_contours, validate_smear_field
 from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
 from src.morphology import compute_cell_features, compute_smear_level_morphology_scores
 from src.report import generate_clinical_report_html
@@ -118,10 +118,11 @@ class SCADiagnosticPipeline:
         valid_cnts = seg["contours"]
         h, w = img.shape[:2]
 
-        if len(valid_cnts) == 0:
+        is_valid_smear, invalid_reason = validate_smear_field(gray, seg["fov_mask"], valid_cnts)
+        if not is_valid_smear:
             return {
                 "success": False,
-                "error": "No red blood cells detected in smear field. Ensure image contains a valid microscopic monolayer."
+                "error": invalid_reason,
             }
 
         # 4. Biological Self-Calibration

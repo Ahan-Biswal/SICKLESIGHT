@@ -137,6 +137,78 @@ def extract_smear_contours(
     }
 
 
+def validate_smear_field(
+    gray: np.ndarray,
+    fov_mask: np.ndarray,
+    contours: List[np.ndarray],
+) -> Tuple[bool, str]:
+    """
+    Validate that the segmented field represents a peripheral blood smear monolayer
+    rather than out-of-distribution uploads (e.g., notebook pages, handwritten notes,
+    printed documents, UI boxes, or blank backgrounds).
+    """
+    if len(contours) == 0:
+        return (
+            False,
+            "No red blood cells detected in smear field. Ensure image contains a valid microscopic monolayer.",
+        )
+
+    if len(contours) < 8:
+        return (
+            False,
+            "Uploaded image does not contain enough red blood cell structures for analysis. Please upload a valid microscopic blood smear.",
+        )
+
+    h, w = gray.shape[:2]
+    fov_inner = cv2.erode(fov_mask, np.ones((15, 15), np.uint8), iterations=1)
+    if not np.any(fov_inner):
+        fov_inner = fov_mask
+
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edges = cv2.Canny(blurred, 35, 110)
+    edges[fov_inner == 0] = 0
+    min_len = max(40, int(0.18 * min(h, w)))
+    lines = cv2.HoughLinesP(
+        edges,
+        1,
+        np.pi / 180,
+        threshold=85,
+        minLineLength=min_len,
+        maxLineGap=12,
+    )
+    if lines is not None and len(lines) >= 12:
+        return (
+            False,
+            "Uploaded image appears to contain straight document or notebook lines rather than a microscopic blood smear. Please upload a valid blood smear photograph.",
+        )
+
+    rect_ratios: List[float] = []
+    for c in contours:
+        area = cv2.contourArea(c)
+        (_, _), (rw, rh), _ = cv2.minAreaRect(c)
+        if rw * rh > 0:
+            rect_ratios.append(area / (rw * rh))
+    if rect_ratios and float(np.median(rect_ratios)) >= 0.88:
+        return (
+            False,
+            "Detected geometric shapes inconsistent with a microscopic blood smear. Please upload a valid peripheral blood smear.",
+        )
+
+    fg_mask = np.zeros_like(gray)
+    cv2.drawContours(fg_mask, contours, -1, 255, -1)
+    fg_pixels = gray[fg_mask > 0]
+    fov_px = max(int(np.count_nonzero(fov_mask)), 1)
+    coverage = float(fg_pixels.size) / float(fov_px)
+    fg_std = float(np.std(fg_pixels)) if fg_pixels.size > 0 else 0.0
+    if coverage < 0.018 or (coverage < 0.035 and fg_std > 62.0):
+        return (
+            False,
+            "Uploaded image does not resemble a valid stained blood smear monolayer. Please upload a clear microscopic blood smear photograph.",
+        )
+
+    return True, ""
+
+
 def segment_red_blood_cells(
     img: np.ndarray,
     min_area: int = 100,

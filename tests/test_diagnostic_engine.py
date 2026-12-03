@@ -178,3 +178,96 @@ def test_fastapi_endpoints():
         files={"file": ("empty.jpg", b"", "image/jpeg")},
     )
     assert empty_upload.status_code == 400
+
+
+def test_rejects_non_smear_notebook_and_ood_images():
+    """Notebook pages, handwritten notes, rectangles, and blank photos must be rejected cleanly."""
+    pipeline = SCADiagnosticPipeline()
+
+    # 1. Ruled notebook page with handwritten-style script (tilted 10 deg)
+    ruled = np.full((900, 1200, 3), (235, 232, 224), dtype=np.uint8)
+    for y in range(90, 880, 48):
+        cv2.line(ruled, (30, y), (1170, y), (195, 185, 178), 2)
+    cv2.line(ruled, (150, 20), (150, 880), (170, 170, 215), 2)
+    for y in range(84, 860, 48):
+        cv2.putText(
+            ruled,
+            "HbS notes: check smear morphology 100x",
+            (170, y),
+            cv2.FONT_HERSHEY_SCRIPT_SIMPLEX,
+            0.85,
+            (85, 45, 30),
+            2,
+        )
+    rot_m = cv2.getRotationMatrix2D((600, 450), 10, 1.0)
+    ruled_tilted = cv2.warpAffine(ruled, rot_m, (1200, 900), borderValue=(230, 228, 220))
+    res_ruled = pipeline.analyze(ruled_tilted)
+    assert res_ruled["success"] is False
+
+    # FastAPI /api/analyze must reject notebook upload with HTTP 422
+    ok, enc = cv2.imencode(".jpg", ruled_tilted)
+    assert ok
+    client = TestClient(app)
+    resp = client.post(
+        "/api/analyze",
+        files={"file": ("notebook.jpg", enc.tobytes(), "image/jpeg")},
+    )
+    assert resp.status_code == 422
+
+    # 2. Unruled blank paper with dense handwritten-style notes & loops
+    unruled_dense = np.full((900, 1200, 3), (240, 238, 232), dtype=np.uint8)
+    for y in range(100, 840, 62):
+        cv2.putText(
+            unruled_dense,
+            "Lab notebook: patient sample test 0 8 o a b d p e g",
+            (70, y),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.85,
+            (60, 38, 24),
+            2,
+        )
+    assert pipeline.analyze(unruled_dense)["success"] is False
+
+    # 3. Unruled sparse handwritten loops
+    unruled_sparse = np.full((900, 1200, 3), (242, 240, 236), dtype=np.uint8)
+    for idx, word in enumerate(["good", "book", "pool", "loop", "blood", "page", "note", "drop"]):
+        cv2.putText(
+            unruled_sparse,
+            word,
+            (90 + (idx % 4) * 270, 200 + (idx // 4) * 320),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            2.0,
+            (55, 35, 25),
+            3,
+        )
+    rot_sparse = cv2.getRotationMatrix2D((600, 450), -17, 1.0)
+    unruled_sparse = cv2.warpAffine(unruled_sparse, rot_sparse, (1200, 900), borderValue=(242, 240, 236))
+    assert pipeline.analyze(unruled_sparse)["success"] is False
+
+    # 4. Rectangular UI/table elements
+    rects = np.full((900, 1200, 3), (235, 238, 242), dtype=np.uint8)
+    rng = np.random.default_rng(7)
+    for _ in range(30):
+        x, y = int(rng.integers(50, 1050)), int(rng.integers(50, 800))
+        cv2.rectangle(rects, (x, y), (x + 60, y + 40), (90, 90, 90), -1)
+    assert pipeline.analyze(rects)["success"] is False
+
+    # 5. Blank paper / wall
+    blank = np.full((600, 800, 3), 235, dtype=np.uint8)
+    assert pipeline.analyze(blank)["success"] is False
+
+
+def test_report_omits_stripped_clinical_labels():
+    html = generate_clinical_report_html(
+        {
+            "patient_id": "P-01",
+            "calibration": {"scale_um_per_px": 0.14},
+            "diagnosis": {"status": "NEGATIVE", "is_positive": False},
+            "cell_gallery": [{"crop_b64": "", "aspect_ratio": 1.1, "r_tip_min_um": 3.5}],
+        },
+        patient_name="Jane Doe",
+        physician="Dr. Smith",
+    )
+    assert "Referring Physician" not in html
+    assert "7.8" not in html
+    assert "R<sub>tip</sub>" not in html

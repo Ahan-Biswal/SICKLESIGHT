@@ -202,7 +202,7 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
 
       {/* FOOTER ACCENT (z-10, clean baseline) */}
       <footer className="relative z-10 px-5 pb-6 sm:px-8 sm:pb-8 md:px-16 lg:px-20 w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-telemetry text-white/40">
-        <span>WRIGHT-GIEMSA CALIBRATED &bull; 100&times; &amp; 40&times; OPTICS</span>
+        <span>100&times; &amp; 40&times; OPTICS</span>
         <span className="hidden sm:inline">FOR INVESTIGATIONAL &amp; SCREENING USE &bull; PATHOLOGIST REVIEW REQUIRED</span>
       </footer>
     </section>
