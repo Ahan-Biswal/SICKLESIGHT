@@ -16,8 +16,8 @@ if PROJECT_ROOT not in sys.path:
 
 import cv2
 import numpy as np
-from src.segmentation import detect_field_of_view, fill_cell_holes
-from src.cell_geometry import estimate_smear_scale, analyze_cell_geometry
+from src.segmentation import extract_smear_contours
+from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
 
 
 def evaluate_smear(image_path: str, label: str):
@@ -31,37 +31,13 @@ def evaluate_smear(image_path: str, label: str):
         print("[!] Error loading image.")
         return
 
-    h, w = img.shape[:2]
-    fov = detect_field_of_view(img)
-    k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
-    fov = cv2.erode(fov, k_fov, iterations=1)
-
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.medianBlur(gray, 5)
-    thresh = cv2.adaptiveThreshold(
-        blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 35, 4
-    )
-    thresh = cv2.bitwise_and(thresh, thresh, mask=fov)
-    thresh = fill_cell_holes(thresh, max_hole_area=8000)
-
-    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, k3, iterations=1)
-
-    cnts, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-    valid_cnts = []
-    for c in cnts:
-        area = cv2.contourArea(c)
-        if area < 50 or area > 50000:
-            continue
-        bx, by, bw, bh = cv2.boundingRect(c)
-        if bx <= 2 or by <= 2 or (bx + bw) >= (w - 2) or (by + bh) >= (h - 2):
-            continue
-        valid_cnts.append(c)
+    seg = extract_smear_contours(img, max_dim=1400, min_area=80, max_area=50000, min_stain_contrast=12.0)
+    valid_cnts = seg["contours"]
 
     # 1. Biological Self-Calibration
-    scale_um_per_px = estimate_smear_scale(valid_cnts)
-    print(f"--> Estimated Smear Scale: {scale_um_per_px:.4f} µm/pixel")
+    cal_info = calibrate_smear_scale(valid_cnts)
+    scale_um_per_px = cal_info["scale_um_per_px"]
+    print(f"--> Estimated Smear Scale: {scale_um_per_px:.4f} µm/pixel (anchors={cal_info['anchor_count']}, fallback={cal_info['used_fallback']})")
     print(f"--> Segmented Candidate Objects: {len(valid_cnts)}")
 
     # 2. Geometry & Confounder Classification
@@ -85,7 +61,8 @@ def evaluate_smear(image_path: str, label: str):
         print(f"    - {k:<20}: {v:>4} cells ({pct:>5.1f}%)")
 
     sickling_index = (sickle_count / max(1, total_rbcs)) * 100
-    diagnosis = "POSITIVE" if sickling_index >= 3.0 and sickle_count >= 3 else "NEGATIVE"
+    is_pos = (sickle_count >= 2 and sickling_index >= 0.8) or (sickle_count >= 1 and sickling_index >= 1.5) or (sickle_count >= 3)
+    diagnosis = "POSITIVE" if is_pos else "NEGATIVE"
     print(f"\n  DIAGNOSTIC SUMMARY:")
     print(f"    - Total True Erythrocytes: {total_rbcs}")
     print(f"    - Confirmed Sickle Cells:  {sickle_count}")

@@ -11,9 +11,10 @@ Implements:
 
 import cv2
 import numpy as np
-from typing import Tuple, List
+from typing import Tuple, List, Dict, Any
 
 DEFAULT_PROCESSING_SIZE = (1024, 1024)
+DEFAULT_MAX_DIM = 1400
 
 def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray:
     """
@@ -64,6 +65,76 @@ def fill_cell_holes(binary_mask: np.ndarray, max_hole_area: int = 1500) -> np.nd
         if cv2.contourArea(c) <= max_hole_area:
             cv2.drawContours(filled, [c], -1, 255, -1)
     return filled
+
+
+def extract_smear_contours(
+    img: np.ndarray,
+    max_dim: int = DEFAULT_MAX_DIM,
+    min_area: int = 80,
+    max_area: int = 50000,
+    min_stain_contrast: float = 12.0,
+) -> Dict[str, Any]:
+    """
+    Single shared segmentation pipeline used identically in training feature
+    extraction and production inference to eliminate train-serve skew.
+
+    Uses a wide-window adaptive threshold (blockSize=121, C=8) so large 1000x
+    erythrocytes do not fragment into open membrane rings while suppressing
+    sub-cellular background grain.
+    """
+    h, w = img.shape[:2]
+    proc_img = img
+    if max_dim > 0 and max(h, w) > max_dim:
+        scale = max_dim / max(h, w)
+        proc_img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        h, w = proc_img.shape[:2]
+
+    fov = detect_field_of_view(proc_img)
+    k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+    fov = cv2.erode(fov, k_fov, iterations=1)
+
+    gray = cv2.cvtColor(proc_img, cv2.COLOR_BGR2GRAY) if proc_img.ndim == 3 else proc_img.copy()
+    blurred = cv2.medianBlur(gray, 5)
+
+    thresh = cv2.adaptiveThreshold(
+        blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 121, 8
+    )
+    thresh = cv2.bitwise_and(thresh, thresh, mask=fov)
+    thresh = fill_cell_holes(thresh, max_hole_area=12000)
+
+    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, k3, iterations=1)
+
+    cnts, hier = cv2.findContours(thresh, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    bg_intensity = float(np.percentile(gray[fov > 0], 95)) if np.any(fov > 0) else 230.0
+
+    valid_cnts: List[np.ndarray] = []
+    for i, c in enumerate(cnts):
+        # RETR_CCOMP sets parent == -1 for all foreground objects (including cells inside an outer vignette ring)
+        if hier is not None and hier[0, i, 3] != -1:
+            continue
+        area = cv2.contourArea(c)
+        if area < min_area or area > max_area:
+            continue
+        bx, by, bw, bh = cv2.boundingRect(c)
+        if bx <= 2 or by <= 2 or (bx + bw) >= (w - 2) or (by + bh) >= (h - 2):
+            continue
+
+        # Local ROI mask avoids allocating a full-frame canvas per contour
+        roi_mask = np.zeros((bh, bw), dtype=np.uint8)
+        cv2.drawContours(roi_mask, [c - [bx, by]], -1, 255, -1)
+        mean_c = cv2.mean(gray[by:by + bh, bx:bx + bw], mask=roi_mask)[0]
+        if (bg_intensity - mean_c) < min_stain_contrast:
+            continue
+        valid_cnts.append(c)
+
+    return {
+        "image": proc_img,
+        "gray": gray,
+        "fov_mask": fov,
+        "contours": valid_cnts,
+        "bg_intensity": bg_intensity,
+    }
 
 
 def segment_red_blood_cells(

@@ -16,60 +16,113 @@ import numpy as np
 from typing import Dict, Any, Tuple, List, Optional
 
 NORMAL_RBC_DIAMETER_UM = 7.8  # Reference normal human mature discocyte diameter (µm)
+NOMINAL_FALLBACK_SCALE = 0.250
+MIN_SCALE_UM_PER_PX = 0.04
+MAX_SCALE_UM_PER_PX = 0.80
 
 
-def estimate_smear_scale(contours: List[np.ndarray], min_anchor_cells: int = 5) -> float:
+def calibrate_smear_scale(
+    contours: List[np.ndarray],
+    min_anchor_cells: int = 3,
+    fallback_scale: float = NOMINAL_FALLBACK_SCALE,
+) -> Dict[str, Any]:
     """
-    Estimates physical calibration factor (µm/pixel) from the median diameter of
-    unambiguous round discocytes in the smear.
+    Estimates physical calibration factor (µm/pixel) from the dominant mature
+    discocyte mode, filtering out platelets/speckles (< 250 px²) and lower
+    fragment modes via a 75th-percentile band.
     """
     normal_diams = []
     for cnt in contours:
         area = float(cv2.contourArea(cnt))
         peri = float(cv2.arcLength(cnt, True))
-        if area < 50 or peri <= 0:
+        if area < 250.0 or peri <= 0:
             continue
 
         circularity = (4.0 * np.pi * area) / (peri * peri)
         bx, by, bw, bh = cv2.boundingRect(cnt)
         ar = float(max(bw, bh) / (min(bw, bh) + 1e-6))
 
-        # Anchor criterion: round, smooth, non-elongated cells
+        # Anchor criterion: round, smooth, non-elongated mature erythrocytes
         if ar <= 1.30 and circularity >= 0.72:
             equiv_diam = np.sqrt(4.0 * area / np.pi)
             normal_diams.append(equiv_diam)
 
     if len(normal_diams) >= min_anchor_cells:
-        median_diam_px = float(np.median(normal_diams))
-        return NORMAL_RBC_DIAMETER_UM / (median_diam_px + 1e-6)
+        arr = np.asarray(normal_diams, dtype=np.float64)
+        p75 = float(np.percentile(arr, 75))
+        mode_arr = arr[(arr >= 0.55 * p75) & (arr <= 1.50 * p75)]
+        chosen = mode_arr if len(mode_arr) >= min_anchor_cells else arr
+        median_diam_px = float(np.median(chosen))
+        raw_scale = NORMAL_RBC_DIAMETER_UM / (median_diam_px + 1e-6)
+        clamped_scale = float(min(MAX_SCALE_UM_PER_PX, max(MIN_SCALE_UM_PER_PX, raw_scale)))
+        return {
+            "scale_um_per_px": clamped_scale,
+            "anchor_count": int(len(chosen)),
+            "used_fallback": False,
+            "median_anchor_diam_px": round(median_diam_px, 2),
+        }
 
-    # Nominal fallback for 1000x oil immersion if too few normal discocytes found
-    return 0.250
+    return {
+        "scale_um_per_px": fallback_scale,
+        "anchor_count": len(normal_diams),
+        "used_fallback": True,
+        "median_anchor_diam_px": None,
+    }
+
+
+def estimate_smear_scale(contours: List[np.ndarray], min_anchor_cells: int = 3) -> float:
+    """Returns physical calibration factor (µm/pixel) for backwards compatibility."""
+    return float(calibrate_smear_scale(contours, min_anchor_cells=min_anchor_cells)["scale_um_per_px"])
+
+
+def _resample_closed_contour(contour: np.ndarray, num_points: int = 120) -> np.ndarray:
+    """
+    Resamples a closed contour to uniform arc-length intervals so polar tip
+    curvature is invariant to CHAIN_APPROX_SIMPLE vertex compression and angle.
+    """
+    pts = contour.reshape(-1, 2).astype(np.float64)
+    if len(pts) < 4:
+        return pts
+
+    closed = np.vstack([pts, pts[0]])
+    diffs = np.diff(closed, axis=0)
+    seg_lens = np.hypot(diffs[:, 0], diffs[:, 1])
+    cum_len = np.concatenate([[0.0], np.cumsum(seg_lens)])
+    total_len = cum_len[-1]
+    if total_len <= 1e-6:
+        return pts
+
+    target_s = np.linspace(0.0, total_len, num_points, endpoint=False)
+    x_res = np.interp(target_s, cum_len, closed[:, 0])
+    y_res = np.interp(target_s, cum_len, closed[:, 1])
+    return np.column_stack([x_res, y_res])
 
 
 def compute_tip_curvatures(
     contour: np.ndarray,
     scale_um_per_px: float,
-    k_fraction: float = 0.05
+    k_fraction: float = 0.05,
+    resample_points: int = 120,
 ) -> Tuple[float, float]:
     """
     Calculates the osculating circle radius (R_tip in µm) at the two polar vertices
-    of an elongated erythrocyte.
-    
+    of an elongated erythrocyte along an arc-length-uniform contour.
+
     Returns:
         (min_r_tip_um, max_r_tip_um)
-        True sickle cells have sharp spicules: min_r_tip_um <= 0.9 µm.
-        Blunt elliptocytes have rounded ends: min_r_tip_um >= 1.4 µm.
+        True sickle cells have sharp spicules: min_r_tip_um <= 1.1 µm.
+        Blunt elliptocytes have rounded ends: min_r_tip_um >= 1.2 µm.
     """
-    n_pts = len(contour)
+    if len(contour) < 12:
+        return 2.5, 2.5
+
+    pts = _resample_closed_contour(contour, num_points=resample_points)
+    n_pts = len(pts)
     if n_pts < 12:
         return 2.5, 2.5
 
-    pts = contour.reshape(-1, 2).astype(np.float64)
-
     # Find the two vertices furthest apart (Maximum Feret / Polar tips)
-    # The extreme distance on any polygon is strictly bounded by its convex hull vertices
-    hull_idx = cv2.convexHull(contour, returnPoints=False)
+    hull_idx = cv2.convexHull(pts.astype(np.float32), returnPoints=False)
     if hull_idx is not None and len(hull_idx) >= 2:
         h_flat = hull_idx.flatten()
         h_pts = pts[h_flat]
@@ -81,20 +134,18 @@ def compute_tip_curvatures(
         idx1, idx2 = 0, n_pts // 2
 
     radii_um = []
-    # k neighborhood size: ~5% of contour perimeter points
-    k = max(2, int(n_pts * k_fraction))
+    # Uniform arc-length chord window: 5% of perimeter on each side of apex
+    k = max(2, int(round(n_pts * k_fraction)))
 
     for idx in (idx1, idx2):
         p_prev = pts[(idx - k) % n_pts]
         p_curr = pts[idx]
         p_next = pts[(idx + k) % n_pts]
 
-        # Calculate circumscribed radius: R = (a * b * c) / (4 * Area)
         a = np.linalg.norm(p_curr - p_prev)
         b = np.linalg.norm(p_next - p_curr)
         c = np.linalg.norm(p_prev - p_next)
 
-        # Cross product for triangle area
         area_tri = 0.5 * abs((p_curr[0] - p_prev[0]) * (p_next[1] - p_prev[1]) -
                              (p_curr[1] - p_prev[1]) * (p_next[0] - p_prev[0]))
 
@@ -104,9 +155,7 @@ def compute_tip_curvatures(
         else:
             radii_um.append(5.0)
 
-    min_r = min(radii_um)
-    max_r = max(radii_um)
-    return min_r, max_r
+    return min(radii_um), max(radii_um)
 
 
 def compute_concavity_profile(

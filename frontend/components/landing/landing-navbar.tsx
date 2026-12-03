@@ -102,14 +102,6 @@ export const LandingNavbar = ({ onOpenAuth, onLaunchStudio, currentPath = "/docs
           Overview
         </Link>
         <Link
-          href="/studio"
-          className={`transition-opacity ${
-            currentPath === "/studio" ? "text-white font-semibold" : "text-white/70 hover:text-white"
-          }`}
-        >
-          Diagnostic Cockpit
-        </Link>
-        <Link
           href="/docs"
           className={`transition-opacity ${
             currentPath === "/docs" ? "text-white font-semibold" : "text-white/70 hover:text-white"
@@ -184,13 +176,6 @@ export const LandingNavbar = ({ onOpenAuth, onLaunchStudio, currentPath = "/docs
             className="text-2xl font-light text-white hover:opacity-80 transition-opacity"
           >
             Overview
-          </Link>
-          <Link
-            href="/studio"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-2xl font-light text-white/80 hover:text-white transition-opacity"
-          >
-            Diagnostic Cockpit
           </Link>
           <Link
             href="/docs"

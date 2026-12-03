@@ -15,6 +15,7 @@ import os
 import sys
 import glob
 import time
+import hashlib
 import cv2
 import numpy as np
 import pandas as pd
@@ -23,56 +24,43 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.segmentation import detect_field_of_view, fill_cell_holes
-from src.cell_geometry import estimate_smear_scale, analyze_cell_geometry
+from src.segmentation import extract_smear_contours
+from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
+
+
+def _file_md5(path: str) -> str:
+    try:
+        with open(path, "rb") as fp:
+            return hashlib.md5(fp.read()).hexdigest()
+    except Exception:
+        return path
 
 
 def extract_single_smear(img_path: str, cohort: str, ground_truth: int, is_holdout: bool):
     """
-    Extracts calibrated cell-level features and smear-level aggregates for one image.
+    Extracts calibrated cell-level features and smear-level aggregates for one image
+    using the exact production segmentation pipeline (zero train-serve skew).
     """
     img = cv2.imread(img_path)
     if img is None:
         return None, None
 
-    h, w = img.shape[:2]
-    fov = detect_field_of_view(img)
-    k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
-    fov = cv2.erode(fov, k_fov, iterations=1)
-
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.medianBlur(gray, 5)
-
-    thresh = cv2.adaptiveThreshold(
-        blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 35, 4
-    )
-    thresh = cv2.bitwise_and(thresh, thresh, mask=fov)
-    # Deep hole-filling to completely seal central pallor cavities
-    thresh = fill_cell_holes(thresh, max_hole_area=8000)
-
-    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, k3, iterations=1)
-
-    cnts, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-    valid_cnts = []
-    for c in cnts:
-        area = cv2.contourArea(c)
-        if area < 40 or area > 50000:
-            continue
-        bx, by, bw, bh = cv2.boundingRect(c)
-        if bx <= 2 or by <= 2 or (bx + bw) >= (w - 2) or (by + bh) >= (h - 2):
-            continue
-        valid_cnts.append(c)
+    seg = extract_smear_contours(img, max_dim=1400, min_area=80, max_area=50000, min_stain_contrast=12.0)
+    proc_img = seg["image"]
+    gray = seg["gray"]
+    valid_cnts = seg["contours"]
+    h, w = proc_img.shape[:2]
 
     # 1. Biological Self-Calibration
-    scale_um_per_px = estimate_smear_scale(valid_cnts)
+    cal_info = calibrate_smear_scale(valid_cnts)
+    scale_um_per_px = cal_info["scale_um_per_px"]
 
     # 2. Smear Optical Diagnostics
     laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     mean_intensity = float(np.mean(gray))
 
     smear_id = os.path.basename(img_path)
+    image_md5 = _file_md5(img_path)
     cell_rows = []
     morph_counts = {}
     sickle_count = 0
@@ -96,16 +84,16 @@ def extract_single_smear(img_path: str, cohort: str, ground_truth: int, is_holdo
         is_true_rbc = (18.0 <= res["calibrated_area_um2"] <= 130.0)
         if is_true_rbc:
             total_rbcs += 1
+            ar_list.append(res["aspect_ratio"])
+            circ_list.append(res["circularity"])
+            solid_list.append(res["solidity"])
+            rtip_list.append(res["r_tip_min_um"])
 
-        # Pixel intensity inside cell mask
-        mask = np.zeros(gray.shape, dtype=np.uint8)
-        cv2.drawContours(mask, [c], -1, 255, -1)
-        mean_c_int = float(cv2.mean(gray, mask=mask)[0])
-
-        ar_list.append(res["aspect_ratio"])
-        circ_list.append(res["circularity"])
-        solid_list.append(res["solidity"])
-        rtip_list.append(res["r_tip_min_um"])
+        # Local ROI pixel intensity inside cell mask
+        bx, by, bw, bh = cv2.boundingRect(c)
+        roi_mask = np.zeros((bh, bw), dtype=np.uint8)
+        cv2.drawContours(roi_mask, [c - [bx, by]], -1, 255, -1)
+        mean_c_int = float(cv2.mean(gray[by:by + bh, bx:bx + bw], mask=roi_mask)[0])
 
         cell_rows.append({
             "smear_id": smear_id,
@@ -137,12 +125,14 @@ def extract_single_smear(img_path: str, cohort: str, ground_truth: int, is_holdo
 
     smear_row = {
         "smear_id": smear_id,
+        "image_md5": image_md5,
         "smear_cohort": cohort,
         "ground_truth": ground_truth,
         "is_holdout": is_holdout,
         "image_width": w,
         "image_height": h,
         "scale_um_per_px": round(scale_um_per_px, 4),
+        "used_fallback_scale": int(cal_info["used_fallback"]),
         "sharpness_laplacian": round(laplacian_var, 2),
         "mean_intensity": round(mean_intensity, 2),
         "total_segmented_candidates": len(valid_cnts),

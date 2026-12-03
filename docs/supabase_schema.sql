@@ -30,12 +30,13 @@ CREATE INDEX IF NOT EXISTS idx_analyses_created_at ON public.analyses (created_a
 -- 3. Row Level Security (RLS)
 ALTER TABLE public.analyses ENABLE ROW LEVEL SECURITY;
 
--- Allow anonymous reads for public demo or authenticated users
+-- Public demo policies (open read/insert for unauthenticated demo mode).
+-- PRODUCTION WARNING: Replace USING (true) / WITH CHECK (true) with
+-- TO authenticated checks (e.g. auth.role() = 'authenticated') before storing real PHI.
 CREATE POLICY "Allow public read access"
 ON public.analyses FOR SELECT
 USING (true);
 
--- Allow inserts from backend / frontend
 CREATE POLICY "Allow inserts"
 ON public.analyses FOR INSERT
 WITH CHECK (true);

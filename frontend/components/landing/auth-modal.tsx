@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { X, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,6 @@ export const AuthModal = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,18 +159,30 @@ export const AuthModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
-      <div className="flex min-h-full items-center justify-center p-3 sm:p-6 text-center">
-        {/* Backdrop overlay with blur */}
-        <div
-          className="fixed inset-0"
-          onClick={onClose}
-          aria-hidden="true"
-        />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          {/* Backdrop overlay with blur */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-        {/* Modal Dialog Container */}
-        <div className="relative w-full max-w-[440px] my-auto text-left z-10 animate-in fade-in zoom-in-95 duration-200">
-          <Card className="relative w-full max-h-[92vh] flex flex-col rounded-2xl border border-slate-300 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
+          <div className="flex min-h-full items-center justify-center p-3 sm:p-6 text-center">
+            {/* Modal Dialog Container */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+              className="relative w-full max-w-[440px] my-auto text-left z-10"
+            >
+              <Card className="relative w-full max-h-[92vh] flex flex-col rounded-2xl border border-slate-300 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
           <ShineBorder
             borderRadius={16}
             borderWidth={1.5}
@@ -339,8 +351,10 @@ export const AuthModal = ({
           </CardFooter>
 
         </Card>
-      </div>
-    </div>
-  </div>
+            </motion.div>
+          </div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };

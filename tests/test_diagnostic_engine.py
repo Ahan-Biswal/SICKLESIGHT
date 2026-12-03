@@ -1,0 +1,180 @@
+"""Unit and API contract tests for the SickleSight biophysical & diagnostic engine."""
+
+import cv2
+import numpy as np
+from fastapi.testclient import TestClient
+
+from backend.main import app
+from src.cell_geometry import (
+    analyze_cell_geometry,
+    calibrate_smear_scale,
+    compute_tip_curvatures,
+)
+from src.pipeline import SCADiagnosticPipeline
+from src.report import generate_clinical_report_html
+
+
+def _contour_from_mask(mask: np.ndarray) -> np.ndarray:
+    cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    return max(cnts, key=cv2.contourArea)
+
+
+def _draw_crescent(canvas: np.ndarray, center: tuple, scale: float = 1.0) -> None:
+    """Draws a sharp-spiculed crescent drepanocyte onto a binary or BGR canvas."""
+    cx, cy = center
+    pts = np.array([
+        [cx - 32 * scale, cy - 12 * scale],
+        [cx - 10 * scale, cy - 2 * scale],
+        [cx + 10 * scale, cy - 2 * scale],
+        [cx + 32 * scale, cy - 12 * scale],
+        [cx + 16 * scale, cy + 8 * scale],
+        [cx, cy + 12 * scale],
+        [cx - 16 * scale, cy + 8 * scale],
+    ], dtype=np.int32)
+    color = 255 if canvas.ndim == 2 else (95, 70, 120)
+    cv2.fillPoly(canvas, [pts], color)
+
+
+def test_calibration_and_fallback_flags():
+    scale = 0.25  # 7.8 um / 0.25 = 31.2 px diameter -> r ~ 15.6 px
+    discocytes = []
+    for i in range(6):
+        m = np.zeros((100, 100), dtype=np.uint8)
+        cv2.circle(m, (50, 50), 16, 255, -1)
+        discocytes.append(_contour_from_mask(m))
+
+    cal_ok = calibrate_smear_scale(discocytes)
+    assert cal_ok["used_fallback"] is False
+    assert cal_ok["anchor_count"] == 6
+    assert 0.22 <= cal_ok["scale_um_per_px"] <= 0.28
+
+    cal_fb = calibrate_smear_scale(discocytes[:2])
+    assert cal_fb["used_fallback"] is True
+    assert cal_fb["anchor_count"] == 2
+    assert cal_fb["scale_um_per_px"] == 0.250
+
+    # Bimodal contamination: 15 tiny 10-px platelets/speckles must not hijack calibration
+    speckles = []
+    for _ in range(15):
+        ms = np.zeros((40, 40), dtype=np.uint8)
+        cv2.circle(ms, (20, 20), 5, 255, -1)
+        speckles.append(_contour_from_mask(ms))
+    cal_mixed = calibrate_smear_scale(discocytes + speckles)
+    assert cal_mixed["used_fallback"] is False
+    assert 0.22 <= cal_mixed["scale_um_per_px"] <= 0.28
+
+
+def test_geometry_classifies_discocyte_elliptocyte_crescent_and_doublet():
+    scale = 0.25
+
+    # 1. Normal Discocyte
+    m_norm = np.zeros((100, 100), dtype=np.uint8)
+    cv2.circle(m_norm, (50, 50), 16, 255, -1)
+    g_norm = analyze_cell_geometry(_contour_from_mask(m_norm), scale)
+    assert g_norm["morphology"] == "NORMAL_DISCOCYTE"
+    assert g_norm["is_sickle"] is False
+
+    # 2. Blunt Elliptocyte (elongated, rounded poles)
+    m_ell = np.zeros((140, 140), dtype=np.uint8)
+    cv2.ellipse(m_ell, (70, 70), (28, 11), 0, 0, 360, 255, -1)
+    g_ell = analyze_cell_geometry(_contour_from_mask(m_ell), scale)
+    assert g_ell["morphology"] == "ELLIPTOCYTE"
+    assert g_ell["is_sickle"] is False
+
+    # 3. Crescent Drepanocyte (sharp spicules, 1 concavity)
+    m_sickle = np.zeros((160, 160), dtype=np.uint8)
+    _draw_crescent(m_sickle, (80, 80), scale=1.0)
+    g_sickle = analyze_cell_geometry(_contour_from_mask(m_sickle), scale)
+    assert g_sickle["morphology"] == "DREPANOCYTE"
+    assert g_sickle["is_sickle"] is True
+    assert g_sickle["r_tip_min_um"] <= 1.1
+
+    # 4. Touching Cell Doublet (two overlapping circles -> bilateral pinched waist)
+    m_dbl = np.zeros((160, 160), dtype=np.uint8)
+    cv2.circle(m_dbl, (55, 80), 16, 255, -1)
+    cv2.circle(m_dbl, (83, 80), 16, 255, -1)
+    g_dbl = analyze_cell_geometry(_contour_from_mask(m_dbl), scale)
+    assert g_dbl["morphology"] == "DOUBLET_TOUCHING"
+    assert g_dbl["is_sickle"] is False
+
+
+def test_tip_curvature_rotation_invariance():
+    scale = 0.25
+    m_base = np.zeros((180, 180), dtype=np.uint8)
+    _draw_crescent(m_base, (90, 90), scale=1.1)
+    r_min_0, _ = compute_tip_curvatures(_contour_from_mask(m_base), scale)
+
+    rot_mat = cv2.getRotationMatrix2D((90, 90), 37.0, 1.0)
+    m_rot = cv2.warpAffine(m_base, rot_mat, (180, 180), flags=cv2.INTER_NEAREST)
+    r_min_37, _ = compute_tip_curvatures(_contour_from_mask(m_rot), scale)
+
+    assert abs(r_min_0 - r_min_37) < 0.35
+
+
+def test_pipeline_and_report_html_escaping():
+    # Synthetic brightfield smear with 12 discocytes + 3 crescents
+    smear = np.full((520, 520, 3), 235, dtype=np.uint8)
+    for idx in range(12):
+        row, col = divmod(idx, 4)
+        cv2.circle(smear, (80 + col * 110, 80 + row * 110), 16, (120, 90, 150), -1)
+    for idx in range(3):
+        _draw_crescent(smear, (100 + idx * 140, 440), scale=1.0)
+
+    pipeline = SCADiagnosticPipeline()
+    res = pipeline.analyze(
+        smear,
+        patient_id='<script>alert("id")</script>',
+        patient_name='<img src=x onerror=alert(1)>',
+        physician='Dr. "Test" & Co',
+    )
+
+    assert res["success"] is True
+    assert res["calibration"]["anchor_count"] >= 5
+    assert "biophysical_veto" in res["diagnosis"]
+    assert "elliptocyte_count" in res["hematology_metrics"]
+    assert "<script>" not in res["report_html"]
+    assert "onerror=alert(1)" in res["report_html"] and "<img src=x" not in res["report_html"]
+
+
+def test_vignette_ring_does_not_hide_interior_cells():
+    """Soft aperture rings must not swallow interior erythrocytes under contour tracing."""
+    from src.segmentation import extract_smear_contours
+
+    smear = np.full((520, 520, 3), 235, dtype=np.uint8)
+    # Draw a subtle dark border ring (intensity 110 > FOV threshold 30) enclosing interior cells
+    cv2.rectangle(smear, (18, 18), (502, 502), (110, 110, 110), 10)
+    for idx in range(6):
+        cv2.circle(smear, (110 + (idx % 3) * 140, 160 + (idx // 3) * 180), 16, (120, 90, 150), -1)
+
+    seg = extract_smear_contours(smear, max_dim=1400, min_area=80, max_area=50000)
+    assert len(seg["contours"]) == 6
+
+
+def test_report_html_escapes_fields():
+    html = generate_clinical_report_html(
+        {"patient_id": "<script>xss</script>", "diagnosis": {"status": "NEGATIVE", "is_positive": False}},
+        patient_name="<b>Alice</b>",
+        physician="Dr. O'Neil",
+    )
+    assert "<script>xss</script>" not in html
+    assert "&lt;script&gt;xss&lt;/script&gt;" in html
+    assert "&lt;b&gt;Alice&lt;/b&gt;" in html
+
+
+def test_fastapi_endpoints():
+    client = TestClient(app)
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "healthy"
+
+    bad_upload = client.post(
+        "/api/analyze",
+        files={"file": ("corrupt.jpg", b"not-an-image", "image/jpeg")},
+    )
+    assert bad_upload.status_code == 422
+
+    empty_upload = client.post(
+        "/api/analyze",
+        files={"file": ("empty.jpg", b"", "image/jpeg")},
+    )
+    assert empty_upload.status_code == 400

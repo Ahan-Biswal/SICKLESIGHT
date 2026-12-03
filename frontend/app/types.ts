@@ -1,8 +1,23 @@
+export interface BiophysicalVetoInfo {
+  veto_applied: boolean;
+  veto_reason: string;
+}
+
 export interface DiagnosisResult {
   status: string;
   is_positive: boolean;
   screening_agreement: string;
   severity_grade: string;
+  ml_probability?: number | null;
+  biophysical_veto?: BiophysicalVetoInfo;
+}
+
+export interface CalibrationInfo {
+  scale_um_per_px: number;
+  optical_sharpness_laplacian: number;
+  normal_anchor_reference_um: number;
+  anchor_count?: number;
+  used_fallback?: boolean;
 }
 
 export interface MorphologyMetric {
@@ -14,21 +29,28 @@ export interface MorphologyMetric {
 }
 
 export interface MorphologicalFindings {
-  anisocytosis: MorphologyMetric;
-  hypochromia: MorphologyMetric;
+  normal_discocytes?: number;
+  confirmed_drepanocytes?: number;
+  rejected_doublet_pairs?: number;
+  rejected_elliptocytes?: number;
+  unresolved_clumps?: number;
+  debris_or_platelets?: number;
+  anisocytosis?: MorphologyMetric;
+  hypochromia?: MorphologyMetric;
 }
 
 export interface HematologyMetrics {
   total_rbc_count: number;
   normal_rbc_count: number;
   sickle_cell_count: number;
+  elliptocyte_count?: number;
+  doublet_count?: number;
   sickling_index_pct: number;
   mean_circularity: number;
   std_circularity: number;
   mean_aspect_ratio: number;
   std_aspect_ratio: number;
   anisocytosis_index: number;
-  elliptocyte_count?: number;
 }
 
 export interface ReferenceRanges {
@@ -44,6 +66,8 @@ export interface SickleGalleryItem {
   aspect_ratio: number;
   circularity: number;
   solidity: number;
+  r_tip_min_um?: number;
+  calibrated_area_um2?: number;
   confidence: number;
 }
 
@@ -66,6 +90,7 @@ export interface DiagnosticResponse {
   patient_id: string;
   diagnosis: DiagnosisResult;
   image_quality?: string;
+  calibration?: CalibrationInfo;
   hematology_metrics: HematologyMetrics;
   morphological_findings?: MorphologicalFindings;
   reference_ranges: ReferenceRanges;

@@ -5,8 +5,13 @@ Generates self-contained, publication-grade HTML reports with print-ready CSS
 for direct PDF export and clinical electronic medical record (EMR) archiving.
 """
 
+import html as html_lib
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any
+
+
+def _esc(val: Any) -> str:
+    return html_lib.escape(str(val), quote=True)
 
 
 def generate_clinical_report_html(
@@ -19,11 +24,15 @@ def generate_clinical_report_html(
     """
     Renders a clinical laboratory report in HTML with embedded CSS.
     """
-    p_id = analysis_data.get("patient_id", "PT-UNKNOWN")
+    p_id = _esc(analysis_data.get("patient_id", "PT-UNKNOWN"))
     diag = analysis_data.get("diagnosis", {})
     is_pos = diag.get("is_positive", False)
-    status_str = diag.get("status", "INCONCLUSIVE")
-    severity = diag.get("severity_grade", "N/A")
+    status_str = _esc(diag.get("status", "INCONCLUSIVE"))
+    severity = _esc(diag.get("severity_grade", "N/A"))
+    safe_patient_name = _esc(patient_name or "N/A")
+    safe_age = _esc(age or "-")
+    safe_sex = _esc(sex or "-")
+    safe_physician = _esc(physician or "Clinical Hematology")
 
     met = analysis_data.get("hematology_metrics", {})
     morph = analysis_data.get("morphological_findings", {})
@@ -212,11 +221,11 @@ def generate_clinical_report_html(
             </div>
             <div class="patient-cell">
                 <b>Patient Name</b>
-                <span>{patient_name or 'N/A'}</span>
+                <span>{safe_patient_name}</span>
             </div>
             <div class="patient-cell">
                 <b>Age / Sex</b>
-                <span>{age or '-'} / {sex or '-'}</span>
+                <span>{safe_age} / {safe_sex}</span>
             </div>
             <div class="patient-cell">
                 <b>Report Timestamp</b>
@@ -224,7 +233,7 @@ def generate_clinical_report_html(
             </div>
             <div class="patient-cell">
                 <b>Referring Physician</b>
-                <span>{physician or 'Clinical Hematology'}</span>
+                <span>{safe_physician}</span>
             </div>
             <div class="patient-cell">
                 <b>Optical Scale</b>
@@ -265,8 +274,8 @@ def generate_clinical_report_html(
                 <tr>
                     <td><b>Total Erythrocytes Analyzed</b></td>
                     <td><b>{met.get('total_rbc_count', 0):,}</b></td>
-                    <td>100 - 500 / field</td>
-                    <td>Adequate monolayer density</td>
+                    <td>50 - 500 / field</td>
+                    <td>{'Adequate monolayer density' if met.get('total_rbc_count', 0) >= 50 else 'Low cell density (< 50 RBCs)'}</td>
                 </tr>
                 <tr>
                     <td><b>Confirmed Drepanocytes (Sickle)</b></td>
@@ -277,8 +286,8 @@ def generate_clinical_report_html(
                 <tr>
                     <td><b>Clean Sickling Index</b></td>
                     <td><b>{met.get('sickling_index_pct', 0.0)}%</b></td>
-                    <td>&lt; 2.0%</td>
-                    <td>{'Elevated (&gt; 3.5% threshold)' if is_pos else 'Normal reference range'}</td>
+                    <td>&lt; 0.5%</td>
+                    <td>{'Elevated (Positive screening gate)' if is_pos else ('Within screening tolerance (< 1.5% gate)' if met.get('sickling_index_pct', 0.0) >= 0.5 else 'Normal reference range')}</td>
                 </tr>
                 <tr>
                     <td><b>Normal Biconcave Discocytes</b></td>
@@ -315,11 +324,11 @@ def generate_clinical_report_html(
 
         <h3 style="font-size: 14px; margin: 20px 0 10px 0; color: #0f172a;">Visual Evidence (4-Color Invariant Overlay)</h3>
         <div style="font-size: 11px; margin-bottom: 8px; color: #64748b;">
-            <b>Legend:</b> 
-            <span style="color: #16a34a;">■ Normal Discocytes</span> &nbsp;|&nbsp; 
-            <span style="color: #dc2626;">■ Confirmed Drepanocytes</span> &nbsp;|&nbsp; 
-            <span style="color: #eab308;">■ Touching Doublets (Rejected)</span> &nbsp;|&nbsp; 
-            <span style="color: #0284c7;">■ Elliptocytes (Rejected)</span>
+            <b>Legend (Color-Blind-Safe Okabe-Ito Palette):</b> 
+            <span style="color: #009E73; font-weight: 600;">■ Normal Discocytes</span> &nbsp;|&nbsp; 
+            <span style="color: #D55E00; font-weight: 600;">■ Confirmed Drepanocytes</span> &nbsp;|&nbsp; 
+            <span style="color: #E69F00; font-weight: 600;">■ Touching Doublets (Rejected)</span> &nbsp;|&nbsp; 
+            <span style="color: #0072B2; font-weight: 600;">■ Elliptocytes (Rejected)</span>
         </div>
         <div class="image-section">
             <img class="annotated-img" src="data:image/jpeg;base64,{annotated_b64}" alt="Annotated blood smear">

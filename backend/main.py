@@ -31,12 +31,20 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Enable CORS for Next.js frontend (local dev and Vercel production)
+# Configure CORS via ALLOWED_ORIGINS env var; default covers local dev & Vercel deploys
+_raw_origins = os.environ.get(
+    "ALLOWED_ORIGINS",
+    "http://localhost:3000,http://127.0.0.1:3000,https://sicklesight.vercel.app"
+)
+ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "20")) * 1024 * 1024
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=False,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -79,6 +87,8 @@ async def analyze_smear_upload(
         contents = await file.read()
         if not contents:
             raise HTTPException(status_code=400, detail="Empty image uploaded.")
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
         
         result = pipeline.analyze(
             contents,
@@ -94,6 +104,8 @@ async def analyze_smear_upload(
         return result
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -105,6 +117,8 @@ def analyze_smear_base64(payload: Base64AnalyzeRequest):
         if "," in data:
             data = data.split(",")[1]
         img_bytes = base64.b64decode(data)
+        if len(img_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
         result = pipeline.analyze(
             img_bytes,
             patient_id=payload.patient_id,
@@ -119,6 +133,8 @@ def analyze_smear_base64(payload: Base64AnalyzeRequest):
         return result
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -189,6 +205,8 @@ def analyze_preset_sample(sample_id: str):
         
     pid = f"PRESET-{sample_id.upper()}"
     result = pipeline.analyze(p, patient_id=pid)
+    if not result.get("success", False):
+        raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
     return result
 
 

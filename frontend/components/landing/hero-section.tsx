@@ -82,12 +82,6 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
             Overview
           </Link>
           <Link
-            href="/studio"
-            className="text-white/70 hover:text-white transition-opacity"
-          >
-            Diagnostic Cockpit
-          </Link>
-          <Link
             href="/docs"
             className="text-white/70 hover:text-white transition-opacity"
           >
@@ -149,13 +143,6 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
             className="text-2xl font-medium text-white hover:opacity-80 transition-opacity"
           >
             Overview
-          </Link>
-          <Link
-            href="/studio"
-            onClick={() => setMenuOpen(false)}
-            className="text-2xl font-medium text-white/80 hover:text-white transition-opacity"
-          >
-            Diagnostic Cockpit
           </Link>
           <Link
             href="/docs"

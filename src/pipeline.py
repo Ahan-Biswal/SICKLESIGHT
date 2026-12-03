@@ -27,10 +27,18 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.segmentation import detect_field_of_view, fill_cell_holes
-from src.cell_geometry import estimate_smear_scale, analyze_cell_geometry
+from src.segmentation import extract_smear_contours
+from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
 from src.morphology import compute_cell_features, compute_smear_level_morphology_scores
 from src.report import generate_clinical_report_html
+
+# Okabe-Ito (Wong 2011, Nature Methods) color-blind-safe overlay palette in OpenCV BGR
+OVERLAY_COLORS_BGR = {
+    "normal": (115, 158, 0),      # #009E73 Bluish Green
+    "sickle": (0, 94, 213),       # #D55E00 Vermillion
+    "doublet": (0, 159, 230),     # #E69F00 Orange
+    "elliptocyte": (178, 114, 0), # #0072B2 Deep Blue
+}
 
 
 class SCADiagnosticPipeline:
@@ -103,56 +111,12 @@ class SCADiagnosticPipeline:
         else:
             raise TypeError(f"Unsupported image input type: {type(image_input)}")
 
+        # 1b-3. Shared Segmentation Pipeline (Resize <= 1400px, FOV mask, wide adaptive threshold, hole-fill, contrast filter)
+        seg = extract_smear_contours(img, max_dim=1400, min_area=80, max_area=50000, min_stain_contrast=12.0)
+        img = seg["image"]
+        gray = seg["gray"]
+        valid_cnts = seg["contours"]
         h, w = img.shape[:2]
-
-        # 1b. Cloud Memory Guard: Scale ultra-high-resolution images to max 1400px
-        # Prevents Out-Of-Memory (OOM) 502 crashes on Render's 512MB free tier container
-        max_dim = 1400
-        if max(h, w) > max_dim:
-            scale = max_dim / max(h, w)
-            img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
-            h, w = img.shape[:2]
-
-        # 2. Suppress Circular Ocular Vignette & Dark Aperture Ring
-        fov = detect_field_of_view(img)
-        k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
-        fov = cv2.erode(fov, k_fov, iterations=1)
-
-        # 3. Preprocessing & Morphological Segmentation
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        blurred = cv2.medianBlur(gray, 5)
-
-        thresh = cv2.adaptiveThreshold(
-            blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 35, 4
-        )
-        thresh = cv2.bitwise_and(thresh, thresh, mask=fov)
-        # Deep hole-filling to completely seal central pallor cavities
-        thresh = fill_cell_holes(thresh, max_hole_area=8000)
-
-        k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-        thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, k3, iterations=1)
-
-        # External boundary tracing: strictly isolates outer cell contours
-        cnts, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-        # Background plasma intensity estimate
-        bg_intensity = float(np.percentile(gray[fov > 0], 95)) if np.any(fov > 0) else 230.0
-
-        valid_cnts = []
-        for c in cnts:
-            area = cv2.contourArea(c)
-            if area < 40 or area > 50000:
-                continue
-            bx, by, bw, bh = cv2.boundingRect(c)
-            if bx <= 2 or by <= 2 or (bx + bw) >= (w - 2) or (by + bh) >= (h - 2):
-                continue
-            # Biological Staining Check: Stained cells must have contrast against bright glass background
-            mask_c = np.zeros(gray.shape, dtype=np.uint8)
-            cv2.drawContours(mask_c, [c], -1, 255, -1)
-            mean_c = cv2.mean(gray, mask=mask_c)[0]
-            if (bg_intensity - mean_c) < 12.0:
-                continue # Reject optical glare, lens fringe, or faint glass scratches
-            valid_cnts.append(c)
 
         if len(valid_cnts) == 0:
             return {
@@ -161,7 +125,8 @@ class SCADiagnosticPipeline:
             }
 
         # 4. Biological Self-Calibration
-        scale_um_per_px = estimate_smear_scale(valid_cnts)
+        cal_info = calibrate_smear_scale(valid_cnts)
+        scale_um_per_px = cal_info["scale_um_per_px"]
 
         # 5. Cell-by-Cell Invariant Biophysical Analysis
         cell_records = []
@@ -174,6 +139,7 @@ class SCADiagnosticPipeline:
 
         ar_values = []
         circ_values = []
+        solid_values = []
         diam_values = []
         rtip_values = []
 
@@ -207,6 +173,7 @@ class SCADiagnosticPipeline:
                 total_true_rbcs += 1
                 ar_values.append(geom["aspect_ratio"])
                 circ_values.append(geom["circularity"])
+                solid_values.append(geom["solidity"])
                 diam_values.append(geom["calibrated_diam_um"])
                 rtip_values.append(geom["r_tip_min_um"])
 
@@ -224,64 +191,82 @@ class SCADiagnosticPipeline:
         std_circ = float(np.std(circ_values)) if circ_values else 0.05
         mean_ar = float(np.mean(ar_values)) if ar_values else 1.15
         std_ar = float(np.std(ar_values)) if ar_values else 0.10
+        mean_solidity = float(np.mean(solid_values)) if solid_values else 0.90
+        median_rtip = float(np.median(rtip_values)) if rtip_values else 1.5
         morph_scores = compute_smear_level_morphology_scores(cell_records)
         anisocytosis = float(morph_scores["anisocytosis"]["value"]) if "anisocytosis" in morph_scores else (float(np.std(diam_values) / (np.mean(diam_values) + 1e-6) * 100.0) if diam_values else 13.0)
 
         # 6. Diagnostic Decision & Biophysical Veto Gate
-        # Core Rule: A smear CANNOT be positive if confirmed sickling index < 2.5% or sickle count < 3
         ml_prob = None
         if self.classifier_artifact and "model" in self.classifier_artifact:
             try:
                 clf = self.classifier_artifact["model"]
-                feature_vector = np.array([[
-                    sickling_index,
-                    total_true_rbcs,
-                    normal_count,
-                    doublet_count,
-                    elliptocyte_count,
-                    mean_ar,
-                    mean_circ,
-                    float(np.mean([r["geom"]["solidity"] for r in cell_records])),
-                    float(np.median(rtip_values)) if rtip_values else 1.5,
-                    scale_um_per_px
-                ]])
+                rbc_denom = max(1, total_true_rbcs)
+                feature_map = {
+                    "clean_sickling_index_pct": sickling_index,
+                    "normal_discocyte_pct": (normal_count / rbc_denom) * 100.0,
+                    "doublet_pct": (doublet_count / rbc_denom) * 100.0,
+                    "elliptocyte_pct": (elliptocyte_count / rbc_denom) * 100.0,
+                    "total_true_rbcs": total_true_rbcs,
+                    "normal_discocyte_count": normal_count,
+                    "doublet_touching_count": doublet_count,
+                    "elliptocyte_count": elliptocyte_count,
+                    "mean_aspect_ratio": mean_ar,
+                    "mean_circularity": mean_circ,
+                    "mean_solidity": mean_solidity,
+                    "median_r_tip_min_um": median_rtip,
+                    "scale_um_per_px": scale_um_per_px,
+                }
                 f_names = self.classifier_artifact.get("feature_names", None)
-                f_df = pd.DataFrame(feature_vector, columns=f_names) if f_names else feature_vector
+                if f_names:
+                    f_df = pd.DataFrame([[feature_map[col] for col in f_names]], columns=f_names)
+                else:
+                    default_cols = [
+                        "clean_sickling_index_pct",
+                        "normal_discocyte_pct",
+                        "doublet_pct",
+                        "elliptocyte_pct",
+                        "mean_aspect_ratio",
+                        "mean_circularity",
+                        "mean_solidity",
+                        "median_r_tip_min_um",
+                    ]
+                    f_df = pd.DataFrame([[feature_map[col] for col in default_cols]], columns=default_cols)
                 if hasattr(clf, "predict_proba"):
                     ml_prob = float(clf.predict_proba(f_df)[0, 1])
-            except Exception as e:
+            except Exception:
                 ml_prob = None
 
         # Clinical Diagnostic Stratification with Biophysical Veto Gate
-        # Biophysical Veto Rule:
-        # A smear CANNOT be diagnosed positive if confirmed sickle count == 0 (rejects ML false-positive artifacts).
-        # Conversely, if ML probability >= 50% AND confirmed drepanocytes >= 1, or if strong sickling is morphologically confirmed:
+        veto_applied = False
+        veto_reason = "Morphological geometry and ML classifier in concordance."
         if ml_prob is not None:
-            # Model-guided decision with Biophysical Veto
             if ml_prob >= 0.50:
                 if sickle_count >= 1:
                     is_positive = True
                     screening_agreement = "High"
                 else:
-                    # Biophysical Veto: ML hallucination / optical artifact suppressed
                     is_positive = False
                     screening_agreement = "Moderate"
+                    veto_applied = True
+                    veto_reason = "Biophysical veto suppressed positive ML prediction: 0 confirmed drepanocytes with sharp spicules (R_tip <= 1.1 µm)."
             else:
-                # ML < 0.50: check if overwhelming morphological sickling is present
                 if sickle_count >= 3 and sickling_index >= 1.5:
                     is_positive = True
                     screening_agreement = "Moderate"
+                    veto_applied = True
+                    veto_reason = f"Biophysical override triggered: {sickle_count} confirmed drepanocytes ({sickling_index:.2f}% SI >= 1.5%)."
                 else:
                     is_positive = False
                     screening_agreement = "High" if sickle_count == 0 else "Moderate"
         else:
-            # Pure Biophysical Engine (when model artifact is absent)
             if (sickle_count >= 2 and sickling_index >= 0.8) or (sickle_count >= 1 and sickling_index >= 1.5) or (sickle_count >= 3):
                 is_positive = True
                 screening_agreement = "High"
             else:
                 is_positive = False
                 screening_agreement = "High"
+            veto_reason = "Evaluated via pure biophysical geometry engine (ML model artifact unavailable)."
 
         # Severity Grade & Diagnostic Status
         if is_positive:
@@ -299,43 +284,48 @@ class SCADiagnosticPipeline:
             severity_grade = "Normal"
 
         quality_warnings = []
+        if cal_info["used_fallback"]:
+            quality_warnings.append(
+                f"Biological self-calibration fell back to nominal {scale_um_per_px:.3f} µm/px "
+                f"(only {cal_info['anchor_count']} normal discocyte anchors found; >= 3 required)."
+            )
         if total_true_rbcs < 50:
             quality_warnings.append("Low cell density (< 50 RBCs). Examination of an adequate monolayer (100-300 RBCs) recommended.")
         if laplacian_var < 15.0:
             quality_warnings.append("Sub-optimal optical sharpness (Laplacian variance < 15.0). Verify microscope focus.")
 
-        image_quality = "Acceptable" if (total_true_rbcs >= 50 and len(quality_warnings) == 0) else "Poor"
+        image_quality = "Acceptable" if (total_true_rbcs >= 50 and not cal_info["used_fallback"] and laplacian_var >= 15.0) else "Poor"
 
-        # 7. Generate High-Visibility 4-Color Visual Overlay Image
+        # 7. Generate Color-Blind-Safe 4-Color Visual Overlay Image (Okabe-Ito Palette)
         annotated = img.copy()
 
-        # Green: Normal Discocytes
+        # Bluish Green (#009E73): Normal Discocytes
         for idx in normal_indices:
             bx, by, bw, bh = cell_records[idx]["bbox"]
-            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), (0, 190, 60), 2)
+            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), OVERLAY_COLORS_BGR["normal"], 2)
             cx, cy = bx + bw // 2, by + bh // 2
-            cv2.circle(annotated, (cx, cy), 2, (0, 220, 80), -1)
+            cv2.circle(annotated, (cx, cy), 2, OVERLAY_COLORS_BGR["normal"], -1)
 
-        # Yellow: Rejected Touching Doublets
+        # Orange (#E69F00): Rejected Touching Doublets
         for idx in doublet_indices:
             bx, by, bw, bh = cell_records[idx]["bbox"]
-            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), (0, 215, 255), 1)
+            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), OVERLAY_COLORS_BGR["doublet"], 1)
 
-        # Cyan: Rejected Elliptocytes / Ovalocytes
+        # Deep Blue (#0072B2): Rejected Elliptocytes / Ovalocytes
         for idx in elliptocyte_indices:
             bx, by, bw, bh = cell_records[idx]["bbox"]
-            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), (255, 200, 0), 1)
+            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), OVERLAY_COLORS_BGR["elliptocyte"], 1)
 
-        # Red: Confirmed Drepanocytes with Apices Spicule Marker
+        # Vermillion (#D55E00): Confirmed Drepanocytes with Apices Spicule Marker
         sickle_crops_b64 = []
         for idx in sickle_indices:
             bx, by, bw, bh = cell_records[idx]["bbox"]
-            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), (0, 0, 230), 2)
+            cv2.rectangle(annotated, (bx, by), (bx + bw, by + bh), OVERLAY_COLORS_BGR["sickle"], 2)
             ar_val = cell_records[idx]["geom"]["aspect_ratio"]
             r_val = cell_records[idx]["geom"]["r_tip_min_um"]
             cv2.putText(
                 annotated, f"S:{ar_val:.1f}|R:{r_val:.1f}",
-                (bx, max(14, by - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 0, 240), 1, cv2.LINE_AA
+                (bx, max(14, by - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.40, OVERLAY_COLORS_BGR["sickle"], 1, cv2.LINE_AA
             )
 
             # Crop sickle cell for audit gallery
@@ -372,13 +362,19 @@ class SCADiagnosticPipeline:
                 "is_positive": is_positive,
                 "screening_agreement": screening_agreement,
                 "severity_grade": severity_grade,
-                "ml_probability": round(ml_prob * 100, 1) if ml_prob is not None else None
+                "ml_probability": round(ml_prob * 100, 1) if ml_prob is not None else None,
+                "biophysical_veto": {
+                    "veto_applied": veto_applied,
+                    "veto_reason": veto_reason,
+                },
             },
             "image_quality": image_quality,
             "calibration": {
                 "scale_um_per_px": round(scale_um_per_px, 4),
                 "optical_sharpness_laplacian": round(laplacian_var, 2),
-                "normal_anchor_reference_um": 7.8
+                "normal_anchor_reference_um": 7.8,
+                "anchor_count": cal_info["anchor_count"],
+                "used_fallback": cal_info["used_fallback"],
             },
             "morphological_findings": {
                 "normal_discocytes": normal_count,
@@ -394,6 +390,8 @@ class SCADiagnosticPipeline:
                 "total_rbc_count": total_true_rbcs,
                 "normal_rbc_count": normal_count,
                 "sickle_cell_count": sickle_count,
+                "elliptocyte_count": elliptocyte_count,
+                "doublet_count": doublet_count,
                 "sickling_index_pct": round(sickling_index, 2),
                 "mean_circularity": round(mean_circ, 3),
                 "std_circularity": round(std_circ, 3),
@@ -406,7 +404,8 @@ class SCADiagnosticPipeline:
                 "sickling_index": "< 0.5%",
                 "circularity": "0.85 - 1.00",
                 "aspect_ratio": "1.00 - 1.25",
-                "anisocytosis": "11.5 - 14.5%"
+                "anisocytosis": "11.5 - 14.5%",
+                "hypochromia": "<= 47.5% (Calibrated)"
             },
             "recommendations": [
                 "Perform High-Performance Liquid Chromatography (HPLC) or Hemoglobin Electrophoresis to quantify HbS/HbA levels.",

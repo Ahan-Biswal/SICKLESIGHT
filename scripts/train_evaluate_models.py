@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 from typing import Dict, Any, List
 
-from sklearn.model_selection import StratifiedKFold, GroupKFold
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
@@ -62,32 +62,50 @@ def evaluate_binary_predictions(y_true, y_pred, y_prob):
     }
 
 
+def _add_invariant_ratios(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    denom = out["total_true_rbcs"].clip(lower=1)
+    out["normal_discocyte_pct"] = (out["normal_discocyte_count"] / denom) * 100.0
+    out["doublet_pct"] = (out["doublet_touching_count"] / denom) * 100.0
+    out["elliptocyte_pct"] = (out["elliptocyte_count"] / denom) * 100.0
+    return out
+
+
 def benchmark_smear_level_models(df_smears: pd.DataFrame):
     print("\n" + "=" * 80)
     print("  STAGE 1: 5-FOLD STRATIFIED CV BENCHMARK (SMEAR-LEVEL CLASSIFIERS)")
     print("=" * 80)
 
+    df_smears = _add_invariant_ratios(df_smears)
+
     # Separate training corpus from external holdout
     train_df = df_smears[df_smears["is_holdout"] == False].copy().reset_index(drop=True)
     holdout_df = df_smears[df_smears["is_holdout"] == True].copy().reset_index(drop=True)
 
+    # Strictly scale- & magnification-invariant features (no raw scale_um_per_px domain proxy)
     feature_cols = [
         "clean_sickling_index_pct",
-        "total_true_rbcs",
-        "normal_discocyte_count",
-        "doublet_touching_count",
-        "elliptocyte_count",
+        "normal_discocyte_pct",
+        "doublet_pct",
+        "elliptocyte_pct",
         "mean_aspect_ratio",
         "mean_circularity",
         "mean_solidity",
         "median_r_tip_min_um",
-        "scale_um_per_px"
     ]
 
-    X = train_df[feature_cols].values
+    X = train_df[feature_cols]
     y = train_df["ground_truth"].values
 
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    if "image_md5" in train_df.columns:
+        groups = train_df["image_md5"].values
+        cv_splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+        split_iter = lambda: cv_splitter.split(X, y, groups=groups)
+        print("[*] Using StratifiedGroupKFold (n=5) grouped by image MD5 to prevent duplicate leakage.")
+    else:
+        cv_splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+        split_iter = lambda: cv_splitter.split(X, y)
+        print("[!] image_md5 column absent; falling back to StratifiedKFold (re-run extract_dataset_features.py).")
 
     candidate_factories = {
         "Logistic Regression (L2)": lambda: Pipeline([
@@ -118,9 +136,9 @@ def benchmark_smear_level_models(df_smears: pd.DataFrame):
         oof_preds = np.zeros(len(y))
         oof_probs = np.zeros(len(y))
 
-        for train_idx, val_idx in skf.split(X, y):
-            X_tr, y_tr = X[train_idx], y[train_idx]
-            X_val, y_val = X[val_idx], y[val_idx]
+        for train_idx, val_idx in split_iter():
+            X_tr, y_tr = X.iloc[train_idx], y[train_idx]
+            X_val, y_val = X.iloc[val_idx], y[val_idx]
 
             model = factory()
             model.fit(X_tr, y_tr)
@@ -158,7 +176,7 @@ def benchmark_smear_level_models(df_smears: pd.DataFrame):
     print("\n" + "=" * 80)
     print("  STAGE 2: ACID TEST ON EXTERNAL LAB HOLDOUT (5 UNTOUCHED SMEARS)")
     print("=" * 80)
-    X_holdout = holdout_df[feature_cols].values
+    X_holdout = holdout_df[feature_cols]
     y_holdout = holdout_df["ground_truth"].values
 
     if hasattr(best_model, "predict_proba"):
@@ -168,20 +186,31 @@ def benchmark_smear_level_models(df_smears: pd.DataFrame):
 
     h_preds = (h_probs >= 0.5).astype(int)
 
-    print(f"{'Holdout Patient':<25} | {'Ground Truth':<12} | {'Model Prob':<10} | {'Prediction':<12} | {'Status':<10}")
-    print("-" * 75)
-    all_correct = True
+    print(f"{'Holdout Patient':<20} | {'Truth':<8} | {'ML Prob':<8} | {'Raw ML':<10} | {'Veto-Gated':<10} | {'Status':<8}")
+    print("-" * 80)
+    n_raw_correct = 0
+    n_veto_correct = 0
     for i, r in holdout_df.iterrows():
         p_name = r["smear_id"].replace(".jpeg", "")
         gt_str = "NEGATIVE" if y_holdout[i] == 0 else "POSITIVE"
-        pred_str = "NEGATIVE" if h_preds[i] == 0 else "POSITIVE"
+        raw_str = "NEGATIVE" if h_preds[i] == 0 else "POSITIVE"
+        s_cnt = int(r["sickle_cell_count"])
+        s_idx = float(r["clean_sickling_index_pct"])
+        veto_pos = (h_probs[i] >= 0.5 and s_cnt >= 1) or (s_cnt >= 3 and s_idx >= 1.5)
+        veto_str = "POSITIVE" if veto_pos else "NEGATIVE"
         prob_str = f"{h_probs[i]*100:.1f}%"
-        status = "CORRECT" if h_preds[i] == y_holdout[i] else "FAILED"
-        if status == "FAILED":
-            all_correct = False
-        print(f"{p_name:<25} | {gt_str:<12} | {prob_str:<10} | {pred_str:<12} | {status:<10}")
-    print("-" * 75)
-    print(f"Overall Holdout Accuracy: {100.0 if all_correct else 0.0:.1f}% (5/5 Correct)\n")
+        if h_preds[i] == y_holdout[i]:
+            n_raw_correct += 1
+        is_ok = (1 if veto_pos else 0) == y_holdout[i]
+        if is_ok:
+            n_veto_correct += 1
+        status = "CORRECT" if is_ok else "FAILED"
+        print(f"{p_name:<20} | {gt_str:<8} | {prob_str:<8} | {raw_str:<10} | {veto_str:<10} | {status:<8}")
+    print("-" * 80)
+    raw_acc = (n_raw_correct / max(1, len(holdout_df))) * 100.0
+    veto_acc = (n_veto_correct / max(1, len(holdout_df))) * 100.0
+    print(f"Raw ML Holdout Accuracy   : {raw_acc:.1f}% ({n_raw_correct}/{len(holdout_df)} Correct)")
+    print(f"Veto-Gated System Accuracy: {veto_acc:.1f}% ({n_veto_correct}/{len(holdout_df)} Correct)\n")
 
     # Feature Importance for Tree Models
     print("=" * 80)
