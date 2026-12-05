@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { LogOut, CircleUserRound, Menu, X } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -75,12 +76,15 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
         <div className="flex items-center space-x-6">
           <Link
             href="/"
-            className="flex items-baseline space-x-2 text-slate-900 hover:opacity-80 transition-opacity"
+            className="flex items-center space-x-2.5 text-slate-900 hover:opacity-80 transition-opacity"
           >
-            <span className="text-lg font-extrabold tracking-tight font-telemetry">SICKLESIGHT</span>
-            <span className="hidden sm:inline text-xs font-medium text-slate-500">
-              Clinical Hematology
-            </span>
+            <Image src="/logo.svg" alt="SickleSight" width={28} height={28} className="rounded-md shrink-0" />
+            <div className="flex items-baseline space-x-2">
+              <span className="text-lg font-extrabold tracking-tight font-telemetry">SICKLESIGHT</span>
+              <span className="hidden sm:inline text-xs font-medium text-slate-500">
+                Clinical Hematology
+              </span>
+            </div>
           </Link>
 
           <nav className="hidden md:flex items-center space-x-1 text-sm">

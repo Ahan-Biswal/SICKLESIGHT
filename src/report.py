@@ -204,9 +204,18 @@ def generate_clinical_report_html(
 <body>
     <div class="report-card">
         <div class="header">
-            <div class="header-title">
-                <h1>Sickle Cell Anemia (SCA) Laboratory Diagnostic Report</h1>
-                <p>Automated Invariant Biophysical & Morphometric Microscopy Analysis</p>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="38" height="38" fill="none" style="flex-shrink: 0;">
+                    <rect width="32" height="32" rx="8" fill="#0F172A"/>
+                    <circle cx="16" cy="16" r="10.25" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.9"/>
+                    <path d="M16 4V6.75M16 25.25V28M4 16H6.75M25.25 16H28" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.7"/>
+                    <path d="M14.2 9.4C8.9 11.4 8.2 18.8 13.1 22.1C15.8 23.9 19.6 23.6 22.1 21.3C18.3 22.1 14.7 20.1 13.7 16.5C13 13.9 13.4 11.3 14.2 9.4Z" fill="#FB7185"/>
+                    <circle cx="20.2" cy="12.6" r="2.6" fill="#34D399"/>
+                </svg>
+                <div class="header-title">
+                    <h1>Sickle Cell Anemia (SCA) Laboratory Diagnostic Report</h1>
+                    <p>Automated Invariant Biophysical & Morphometric Microscopy Analysis</p>
+                </div>
             </div>
             <div style="text-align: right;">
                 <button class="no-print" onclick="window.print()" style="padding: 8px 16px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Print / Save as PDF</button>
