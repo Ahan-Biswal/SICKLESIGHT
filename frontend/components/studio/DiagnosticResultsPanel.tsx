@@ -4,6 +4,7 @@
 import React from "react";
 import { Eye, Download, AlertTriangle, CheckCircle2, AlertCircle } from "lucide-react";
 import { DiagnosticResponse, SickleGalleryItem } from "@/app/types";
+import { MorphometryDistributionCharts } from "@/components/studio/MorphometryCharts";
 
 interface DiagnosticResultsPanelProps {
   result: DiagnosticResponse;
@@ -247,6 +248,12 @@ export function DiagnosticResultsPanel({
           </table>
         </div>
       </div>
+
+      {/* 2b. Interactive Population Distribution Charts (#1 & #2) */}
+      <MorphometryDistributionCharts
+        distribution={result.visual_evidence?.distribution}
+        anisocytosisPct={anisoVal}
+      />
 
       {/* 3. Drepanocyte Audit Gallery */}
       {result.visual_evidence.sickle_gallery && result.visual_evidence.sickle_gallery.length > 0 && (

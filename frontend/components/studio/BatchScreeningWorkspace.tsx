@@ -3,6 +3,7 @@
 
 import React, { useRef, useEffect } from "react";
 import { BatchItem } from "@/app/types";
+import { BatchCohortTriagePlot } from "@/components/studio/MorphometryCharts";
 
 interface BatchScreeningWorkspaceProps {
   batchItems: BatchItem[];
@@ -113,6 +114,9 @@ export function BatchScreeningWorkspace({
           <div className="text-xl font-bold text-slate-900 mt-1 tabular-nums">{meanSicklingIndex}</div>
         </div>
       </div>
+
+      {/* Batch Cohort Sickling Triage Plot (#4) */}
+      <BatchCohortTriagePlot items={batchItems} onInspectItem={onInspectBatchItem} />
 
       {/* Progress Bar */}
       {isBatchRunning && (
