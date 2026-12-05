@@ -1,5 +1,5 @@
-# Lightweight Production Requirements for SickleSight Diagnostic API
-# Optimized for free cloud hosting (Render, Koyeb, Railway, Fly.io)
+# Lightweight Production Runtime Requirements for SickleSight Diagnostic API
+# Training & figure dependencies remain in root requirements.txt
 fastapi>=0.100.0
 uvicorn>=0.23.0
 pydantic>=2.0.0
@@ -10,6 +10,3 @@ scikit-learn>=1.3.0
 pandas>=2.0.0
 opencv-python-headless>=4.8.0
 joblib>=1.3.0
-Pillow>=10.0.0
-matplotlib>=3.7.0
-lightgbm>=4.0.0

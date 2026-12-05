@@ -11,12 +11,16 @@ Provides high-performance endpoints for:
 import os
 import sys
 import base64
+import logging
+from functools import lru_cache
 import cv2
-from typing import Optional, Dict, Any
+from typing import Optional
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException
-from fastapi.responses import HTMLResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+# ponytail: cap OpenCV worker threads to avoid contention on fractional-vCPU hosts
+cv2.setNumThreads(2)
 
 # Ensure project root is on sys.path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +28,8 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from src.pipeline import SCADiagnosticPipeline
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Sickle Cell Anemia (SCA) AI Diagnostic API",
@@ -75,7 +81,7 @@ def health_check():
 
 
 @app.post("/api/analyze")
-async def analyze_smear_upload(
+def analyze_smear_upload(
     file: UploadFile = File(...),
     patient_id: Optional[str] = Form("PT-SCAN-01"),
     patient_name: Optional[str] = Form(""),
@@ -84,30 +90,33 @@ async def analyze_smear_upload(
     referring_physician: Optional[str] = Form("")
 ):
     try:
-        contents = await file.read()
+        # Sync def runs in FastAPI's worker threadpool so OpenCV work doesn't block /api/health
+        contents = file.file.read()
         if not contents:
             raise HTTPException(status_code=400, detail="Empty image uploaded.")
         if len(contents) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
-        
+
         result = pipeline.analyze(
             contents,
             patient_id=patient_id,
             patient_name=patient_name or "",
             age=age or "",
             sex=sex or "",
-            physician=referring_physician or ""
+            physician=referring_physician or "",
+            include_original_b64=False,
         )
         if not result.get("success", False):
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
-        
+
         return result
     except HTTPException:
         raise
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Diagnostic upload processing error")
+        raise HTTPException(status_code=500, detail="Internal diagnostic processing error.")
 
 
 @app.post("/api/analyze-base64")
@@ -129,14 +138,15 @@ def analyze_smear_base64(payload: Base64AnalyzeRequest):
         )
         if not result.get("success", False):
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
-        
+
         return result
     except HTTPException:
         raise
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Diagnostic base64 processing error")
+        raise HTTPException(status_code=500, detail="Internal diagnostic processing error.")
 
 
 def _make_thumbnail_b64(img_path: str) -> Optional[str]:
@@ -157,12 +167,8 @@ def _resolve_sample_path(rel_primary: str, rel_fallback: str) -> str:
     return os.path.join(PROJECT_ROOT, rel_fallback)
 
 
-@app.get("/api/samples")
-def get_sample_images():
-    """
-    Returns curated sample smears (Positive and Negative) with base64 thumbnails
-    so users can test the diagnostic dashboard instantly with 1 click.
-    """
+@lru_cache(maxsize=1)
+def _cached_samples():
     samples_config = [
         ("sample-lab-01.jpeg", "testing_images/sample_01.jpeg", "negative", "400x Lab Smear (Sample 01 - Negative)",
          "Real-world clinical smear captured at 400x dry magnification (Clinically Negative)"),
@@ -184,9 +190,17 @@ def get_sample_images():
                 "type": stype,
                 "description": sdesc,
                 "thumbnail_b64": b64,
-                "file_path": full_path
             })
-    return {"samples": samples}
+    return tuple(samples)
+
+
+@app.get("/api/samples")
+def get_sample_images():
+    """
+    Returns curated sample smears (Positive and Negative) with cached base64 thumbnails
+    so users can test the diagnostic dashboard instantly with 1 click.
+    """
+    return {"samples": list(_cached_samples())}
 
 
 @app.get("/api/analyze-sample/{sample_id}")

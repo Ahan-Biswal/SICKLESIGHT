@@ -29,7 +29,7 @@ if PROJECT_ROOT not in sys.path:
 
 from src.segmentation import extract_smear_contours, validate_smear_field
 from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
-from src.morphology import compute_cell_features, compute_smear_level_morphology_scores
+from src.morphology import compute_pallor_ratio, compute_smear_level_morphology_scores
 from src.report import generate_clinical_report_html
 
 # Okabe-Ito (Wong 2011, Nature Methods) color-blind-safe overlay palette in OpenCV BGR
@@ -85,7 +85,8 @@ class SCADiagnosticPipeline:
         patient_name: str = "",
         age: str = "",
         sex: str = "",
-        physician: str = ""
+        physician: str = "",
+        include_original_b64: bool = True,
     ) -> Dict[str, Any]:
         """
         Performs end-to-end diagnostic analysis on a blood smear image.
@@ -150,12 +151,18 @@ class SCADiagnosticPipeline:
             morph_counts[morph] = morph_counts.get(morph, 0) + 1
 
             bx, by, bw, bh = cv2.boundingRect(c)
+            area_px = geom["calibrated_area_um2"] / (scale_um_per_px ** 2)
+            diam_px = geom["calibrated_diam_um"] / scale_um_per_px
             rec = {
                 "index": idx,
                 "contour": c,
                 "bbox": (bx, by, bw, bh),
                 "geom": geom,
-                "features": compute_cell_features(c, gray)
+                "features": {
+                    "area": area_px,
+                    "equiv_diameter": diam_px,
+                    "pallor_ratio": compute_pallor_ratio(c, gray, (bx, by, bw, bh)),
+                },
             }
             cell_records.append(rec)
 
@@ -347,13 +354,14 @@ class SCADiagnosticPipeline:
                     "confidence": round(min(99.0, max(85.0, (ar_val / 2.5) * 50.0 + (1.2 / max(0.5, r_val)) * 45.0)), 1)
                 })
 
-        # Encode full annotated image as base64 JPEG
-        _, full_buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        # Encode annotated overlay (JPEG Q80 cuts response weight cleanly)
+        _, full_buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
         annotated_b64 = base64.b64encode(full_buf).decode("utf-8")
 
-        # Encode original image
-        _, orig_buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
-        orig_b64 = base64.b64encode(orig_buf).decode("utf-8")
+        orig_b64 = ""
+        if include_original_b64:
+            _, orig_buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            orig_b64 = base64.b64encode(orig_buf).decode("utf-8")
 
         res_payload = {
             "success": True,

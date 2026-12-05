@@ -179,6 +179,23 @@ def test_fastapi_endpoints():
     )
     assert empty_upload.status_code == 400
 
+    samples = client.get("/api/samples")
+    assert samples.status_code == 200
+    for item in samples.json().get("samples", []):
+        assert "file_path" not in item
+
+    smear = np.full((520, 520, 3), 235, dtype=np.uint8)
+    for idx in range(12):
+        cv2.circle(smear, (80 + (idx % 4) * 110, 80 + (idx // 4) * 110), 16, (120, 90, 150), -1)
+    ok, enc = cv2.imencode(".jpg", smear)
+    assert ok
+    valid_upload = client.post(
+        "/api/analyze",
+        files={"file": ("smear.jpg", enc.tobytes(), "image/jpeg")},
+    )
+    assert valid_upload.status_code == 200
+    assert valid_upload.json()["visual_evidence"]["original_image_b64"] == ""
+
 
 def test_rejects_non_smear_notebook_and_ood_images():
     """Notebook pages, handwritten notes, rectangles, and blank photos must be rejected cleanly."""

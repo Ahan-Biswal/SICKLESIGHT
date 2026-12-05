@@ -31,7 +31,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="w-full h-screen overflow-hidden bg-slate-950 text-white selection:bg-rose-500 selection:text-white">
+    <div className="w-full min-h-dvh overflow-x-hidden bg-slate-950 text-white selection:bg-rose-500 selection:text-white">
       {/* Full-Screen 100vh Liquid Glass Hero with Looping Video */}
       <HeroSection
         onEnterStudio={handleEnterStudio}

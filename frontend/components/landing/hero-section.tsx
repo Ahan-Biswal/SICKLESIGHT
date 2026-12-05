@@ -1,13 +1,28 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   CircleUserRound,
   Menu,
   X,
 } from "lucide-react";
+
+const subscribeViewport = (cb: () => void) => {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+};
+
+const getCanPlayVideo = () => {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return (
+    window.innerWidth >= 768 &&
+    conn?.saveData !== true &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+};
 
 interface HeroSectionProps {
   onEnterStudio: () => void;
@@ -16,9 +31,9 @@ interface HeroSectionProps {
 
 export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const shouldPlayVideo = useSyncExternalStore(subscribeViewport, getCanPlayVideo, () => false);
   const [session, setSession] = useState<{ name: string } | null>(null);
 
-  // Sync user session for account chip
   useEffect(() => {
     const checkSession = () => {
       try {
@@ -48,16 +63,28 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
   };
 
   return (
-    <section className="relative w-full h-screen min-h-[640px] overflow-hidden flex flex-col justify-between select-none">
-      {/* BACKGROUND VIDEO: Full viewport autoplaying, looping, muted, playsInline */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
-        src="/hero-bg.mp4"
+    <section className="relative w-full min-h-dvh overflow-hidden flex flex-col justify-between select-none">
+      {/* Instant LCP poster backdrop (serves mobile, Save-Data, and reduced-motion users) */}
+      <Image
+        src="/hero-poster.jpg"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover pointer-events-none z-0"
       />
+      {shouldPlayVideo && (
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/hero-poster.jpg"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
+          src="/hero-bg.mp4"
+        />
+      )}
 
       {/* Atmospheric Vignette & Contrast Overlay */}
       <div className="absolute inset-0 bg-radial from-transparent via-slate-950/35 to-slate-950/80 pointer-events-none z-0" />

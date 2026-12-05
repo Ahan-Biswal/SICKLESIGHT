@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import { BatchItem } from "@/app/types";
 
 interface BatchScreeningWorkspaceProps {
@@ -56,6 +56,23 @@ export function BatchScreeningWorkspace({
   onRemoveBatchItem,
 }: BatchScreeningWorkspaceProps) {
   const batchFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!previewModalItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewModalItem(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewModalItem, setPreviewModalItem]);
+
+  const filteredItems = batchItems.filter((item) => {
+    if (batchFilter === "positive") return item.result?.diagnosis.is_positive;
+    if (batchFilter === "negative")
+      return item.status === "completed" && !item.result?.diagnosis.is_positive;
+    if (batchFilter === "error") return item.status === "error";
+    return true;
+  });
 
   const completedWithMetrics = batchItems.filter((i) => i.result?.hematology_metrics);
   const meanSicklingIndex =
@@ -255,14 +272,14 @@ export function BatchScreeningWorkspace({
                 value={bulkPatientId}
                 onChange={(e) => setBulkPatientId(e.target.value)}
                 placeholder="Patient ID *"
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 w-40 focus:outline-none focus:border-sky-500"
+                className="px-3 py-1.5 text-base sm:text-xs border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 w-full sm:w-40 focus:outline-none focus:border-sky-500"
               />
               <input
                 type="text"
                 value={bulkPatientName}
                 onChange={(e) => setBulkPatientName(e.target.value)}
                 placeholder="Patient Name (optional)"
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 w-44 focus:outline-none focus:border-sky-500"
+                className="px-3 py-1.5 text-base sm:text-xs border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 w-full sm:w-44 focus:outline-none focus:border-sky-500"
               />
               <button
                 type="button"
@@ -282,8 +299,108 @@ export function BatchScreeningWorkspace({
             </div>
           </div>
 
-          {/* Batch Queue Table */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+          {/* Mobile Batch Cards (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredItems.map((item, idx) => {
+              const res = item.result;
+              const isPos = res?.diagnosis.is_positive;
+              return (
+                <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={selectedBatchIds.includes(item.id)}
+                        onChange={() => onToggleSelectItem(item.id)}
+                        aria-label={`Select item ${idx + 1}`}
+                        className="w-4 h-4 rounded border-slate-300 shrink-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPreviewModalItem(item)}
+                        className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 cursor-zoom-in"
+                      >
+                        <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                      </button>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-slate-800 truncate">{item.file.name}</div>
+                        <div className="text-[11px] text-slate-500">{(item.file.size / 1024).toFixed(0)} KB</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveBatchItem(item.id)}
+                      disabled={isBatchRunning}
+                      aria-label="Remove smear"
+                      className="min-w-9 min-h-9 rounded-lg text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer disabled:opacity-30"
+                    >
+                      &times;
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    <input
+                      type="text"
+                      value={item.patientId}
+                      disabled={isBatchRunning}
+                      onChange={(e) => onUpdateBatchItem(item.id, { patientId: e.target.value })}
+                      placeholder="Patient ID *"
+                      className={`w-full px-2.5 py-1.5 text-base rounded-md border focus:outline-none focus:border-sky-500 ${
+                        !item.patientId.trim()
+                          ? "border-rose-300 bg-rose-50/50 text-slate-900"
+                          : "border-slate-300 bg-white text-slate-900"
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      value={item.patientName || ""}
+                      disabled={isBatchRunning}
+                      onChange={(e) => onUpdateBatchItem(item.id, { patientName: e.target.value })}
+                      placeholder="Patient Name (optional)"
+                      className="w-full px-2.5 py-1.5 text-base border border-slate-200 rounded-md bg-white text-slate-700 focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
+                    {res ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded font-semibold border ${
+                            isPos
+                              ? "bg-rose-50 text-rose-800 border-rose-200"
+                              : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          }`}
+                        >
+                          {res.diagnosis.severity_grade}
+                        </span>
+                        <span className="font-mono font-bold text-slate-800">
+                          {res.hematology_metrics.sickling_index_pct}% SI
+                        </span>
+                      </div>
+                    ) : item.status === "error" ? (
+                      <span className="text-rose-700 font-medium">{item.error || "Failed"}</span>
+                    ) : (
+                      <span className="text-slate-500">
+                        {item.status === "processing" ? "Analyzing..." : "Queued"}
+                      </span>
+                    )}
+                    {res && (
+                      <button
+                        type="button"
+                        onClick={() => onInspectBatchItem(item)}
+                        className="px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-md cursor-pointer"
+                      >
+                        Inspect
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Batch Queue Table (md+) */}
+          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
@@ -308,15 +425,7 @@ export function BatchScreeningWorkspace({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {batchItems
-                    .filter((item) => {
-                      if (batchFilter === "positive") return item.result?.diagnosis.is_positive;
-                      if (batchFilter === "negative")
-                        return item.status === "completed" && !item.result?.diagnosis.is_positive;
-                      if (batchFilter === "error") return item.status === "error";
-                      return true;
-                    })
-                    .map((item, idx) => {
+                  {filteredItems.map((item, idx) => {
                       const res = item.result;
                       const isPos = res?.diagnosis.is_positive;
                       return (

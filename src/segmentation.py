@@ -89,11 +89,10 @@ def extract_smear_contours(
         proc_img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         h, w = proc_img.shape[:2]
 
-    fov = detect_field_of_view(proc_img)
+    gray = cv2.cvtColor(proc_img, cv2.COLOR_BGR2GRAY) if proc_img.ndim == 3 else proc_img.copy()
+    fov = detect_field_of_view(gray)
     k_fov = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
     fov = cv2.erode(fov, k_fov, iterations=1)
-
-    gray = cv2.cvtColor(proc_img, cv2.COLOR_BGR2GRAY) if proc_img.ndim == 3 else proc_img.copy()
     blurred = cv2.medianBlur(gray, 5)
 
     thresh = cv2.adaptiveThreshold(

@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { UploadCloud, ArrowRight, RotateCcw, Camera } from "lucide-react";
 import { DiagnosticResponse, BatchItem } from "../types";
 import { AuthModal } from "@/components/landing/auth-modal";
@@ -12,13 +12,16 @@ import { BatchScreeningWorkspace } from "@/components/studio/BatchScreeningWorks
 import { persistAnalysisToSupabase, uploadSmearToSupabase } from "@/lib/persist-analysis";
 
 async function prepareSmearForUpload(file: File): Promise<File> {
-  // Resize > 3 MB mobile camera photos to max 1600px JPEG so Vercel's 4.5 MB limit is never hit
-  if (file.size <= 3 * 1024 * 1024 || typeof createImageBitmap === "undefined") {
+  if (file.size <= 400 * 1024 || typeof createImageBitmap === "undefined") {
     return file;
   }
   try {
-    const bitmap = await createImageBitmap(file);
-    const maxSide = 1600;
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const maxSide = 1400; // matches backend max_dim=1400 so excess pixels never waste mobile bandwidth
+    if (Math.max(bitmap.width, bitmap.height) <= maxSide && file.size <= 2.5 * 1024 * 1024) {
+      bitmap.close();
+      return file;
+    }
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -33,7 +36,7 @@ async function prepareSmearForUpload(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.92)
+      canvas.toBlob(resolve, "image/jpeg", 0.88)
     );
     if (!blob) return file;
     const baseName = file.name.replace(/\.[^.]+$/, "") || "camera_smear";
@@ -96,6 +99,11 @@ export default function DiagnosticDashboard() {
   const cancelBatchRef = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Wake Render cold-start container while user fills patient metadata
+    fetch("/backend-api/health", { method: "GET" }).catch(() => {});
+  }, []);
 
   const loadDemoSample = async (type: "normal" | "sickle") => {
     try {
@@ -244,8 +252,9 @@ export default function DiagnosticDashboard() {
         const startT = performance.now();
 
         try {
+          const uploadFile = await prepareSmearForUpload(item.file);
           const formData = new FormData();
-          formData.append("file", item.file);
+          formData.append("file", uploadFile);
           formData.append("patient_id", item.patientId.trim());
           formData.append("patient_name", (item.patientName || "").trim());
 
@@ -412,6 +421,7 @@ export default function DiagnosticDashboard() {
     const blob = new Blob([result.report_html], { type: "text/html;charset=utf-8" });
     const blobUrl = URL.createObjectURL(blob);
     window.open(blobUrl, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
   };
 
   const handleDownloadReportPdf = () => {
@@ -433,11 +443,26 @@ export default function DiagnosticDashboard() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        return;
       } catch {
-        handleViewReportHtml();
+        // fall through to print iframe
       }
-    } else if (result.report_html) {
-      handleViewReportHtml();
+    }
+    if (result.report_html) {
+      const iframe = document.createElement("iframe");
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      iframe.srcdoc = result.report_html;
+      iframe.onload = () => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => iframe.remove(), 2000);
+      };
+      document.body.appendChild(iframe);
     }
   };
 
@@ -469,7 +494,6 @@ export default function DiagnosticDashboard() {
 
     try {
       const uploadFile = await prepareSmearForUpload(selectedFile);
-      const supabaseSmearUrl = await uploadSmearToSupabase(uploadFile, patientId);
 
       const formData = new FormData();
       formData.append("file", uploadFile);
@@ -485,14 +509,20 @@ export default function DiagnosticDashboard() {
         throw new Error(data.error || "Diagnostic analysis failed.");
       }
 
-      await persistAnalysisToSupabase({
-        data,
-        patientId,
-        patientName,
-        age,
-        sex,
-        smearImageUrl: supabaseSmearUrl || previewUrl,
-      });
+      // Persist asynchronously after validation succeeds so rejected/OOD uploads never hit storage
+      void (async () => {
+        const smearUrl = isPresetSample
+          ? previewUrl
+          : (await uploadSmearToSupabase(uploadFile, patientId)) || null;
+        await persistAnalysisToSupabase({
+          data,
+          patientId,
+          patientName,
+          age,
+          sex,
+          smearImageUrl: smearUrl,
+        });
+      })();
 
       setProcessingProgress(100);
       setProcessingStage(3);
@@ -612,7 +642,7 @@ export default function DiagnosticDashboard() {
                     value={patientId}
                     onChange={(e) => setPatientId(e.target.value)}
                     placeholder="PT-2026-0891"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
                   />
                 </div>
                 <div className="lg:col-span-2">
@@ -624,7 +654,7 @@ export default function DiagnosticDashboard() {
                     value={patientName}
                     onChange={(e) => setPatientName(e.target.value)}
                     placeholder="Optional"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -632,10 +662,11 @@ export default function DiagnosticDashboard() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">Age</label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="-"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   <div>
@@ -645,7 +676,7 @@ export default function DiagnosticDashboard() {
                       value={sex}
                       onChange={(e) => setSex(e.target.value)}
                       placeholder="M/F"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
                     />
                   </div>
                 </div>
@@ -735,7 +766,7 @@ export default function DiagnosticDashboard() {
                   type="button"
                   onClick={runAnalysis}
                   disabled={isLoading || !selectedFile}
-                  className="px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <>

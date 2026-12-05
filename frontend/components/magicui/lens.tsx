@@ -50,7 +50,8 @@ export function Lens({
     return mousePosition;
   }, [isStatic, position, defaultPosition, isHovering, mousePosition]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     setMousePosition({
       x: e.clientX - rect.left,
@@ -118,9 +119,13 @@ export function Lens({
     <div
       ref={containerRef}
       className={`relative z-20 overflow-hidden rounded-xl cursor-crosshair select-none ${className}`}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
-      onMouseMove={handleMouseMove}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setIsHovering(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "touch") setIsHovering(false);
+      }}
+      onPointerMove={handlePointerMove}
       onKeyDown={handleKeyDown}
       role="region"
       aria-label={ariaLabel}

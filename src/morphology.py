@@ -38,6 +38,25 @@ FEATURE_NAMES = [
     "std_intensity"
 ]
 
+def _pallor_from_pixels(cell_pixels: np.ndarray) -> float:
+    if len(cell_pixels) < 15:
+        return 0.0
+    c_min, c_max = float(np.min(cell_pixels)), float(np.max(cell_pixels))
+    rng = max(1.0, c_max - c_min)
+    return float(np.sum(cell_pixels >= (c_min + 0.65 * rng)) / len(cell_pixels))
+
+
+def compute_pallor_ratio(contour: np.ndarray, gray_img: np.ndarray, bbox: tuple) -> float:
+    """Computes high-luminance central pallor pixel fraction inside an RBC contour ROI."""
+    bx, by, bw, bh = bbox
+    if bw <= 4 or bh <= 4:
+        return 0.0
+    roi_gray = gray_img[by:by + bh, bx:bx + bw]
+    c_mask = np.zeros((bh, bw), dtype=np.uint8)
+    cv2.drawContours(c_mask, [contour - [bx, by]], -1, 255, -1)
+    return _pallor_from_pixels(roi_gray[c_mask == 255])
+
+
 def compute_cell_features(contour: np.ndarray, gray_img: np.ndarray) -> Dict[str, float]:
     """
     Computes a comprehensive vector of morphometric shape and intensity features
@@ -45,63 +64,46 @@ def compute_cell_features(contour: np.ndarray, gray_img: np.ndarray) -> Dict[str
     """
     area = float(cv2.contourArea(contour))
     peri = float(cv2.arcLength(contour, True))
-    
+
     # 1. Circularity (Form Factor)
-    if peri > 0:
-        circularity = (4.0 * np.pi * area) / (peri * peri)
-    else:
-        circularity = 0.0
-    circularity = min(1.0, max(0.0, circularity))
+    circularity = min(1.0, max(0.0, (4.0 * np.pi * area) / (peri * peri) if peri > 0 else 0.0))
 
     # 2. Aspect Ratio and Eccentricity via Ellipse fitting
+    bx, by, bw, bh = cv2.boundingRect(contour)
     if len(contour) >= 5:
         try:
-            ellipse = cv2.fitEllipse(contour)
-            (center, (d1, d2), angle) = ellipse
-            major_axis = max(d1, d2)
-            minor_axis = min(d1, d2)
+            (_, (d1, d2), _) = cv2.fitEllipse(contour)
+            major_axis, minor_axis = max(d1, d2), min(d1, d2)
             aspect_ratio = major_axis / (minor_axis + 1e-6)
-            eccentricity = np.sqrt(max(0.0, 1.0 - (minor_axis / (major_axis + 1e-6))**2))
+            eccentricity = np.sqrt(max(0.0, 1.0 - (minor_axis / (major_axis + 1e-6)) ** 2))
         except Exception:
-            bx, by, bw, bh = cv2.boundingRect(contour)
-            major_axis = max(bw, bh)
-            minor_axis = min(bw, bh)
+            major_axis, minor_axis = max(bw, bh), min(bw, bh)
             aspect_ratio = major_axis / (minor_axis + 1e-6)
             eccentricity = 0.0
     else:
-        bx, by, bw, bh = cv2.boundingRect(contour)
-        major_axis = max(bw, bh)
-        minor_axis = min(bw, bh)
+        major_axis, minor_axis = max(bw, bh), min(bw, bh)
         aspect_ratio = major_axis / (minor_axis + 1e-6)
         eccentricity = 0.0
 
     # 3. Solidity (Area / Convex Hull Area)
-    hull = cv2.convexHull(contour)
-    hull_area = cv2.contourArea(hull)
-    solidity = area / (hull_area + 1e-6) if hull_area > 0 else 0.0
-    solidity = min(1.0, max(0.0, solidity))
+    hull_area = cv2.contourArea(cv2.convexHull(contour))
+    solidity = min(1.0, max(0.0, area / (hull_area + 1e-6) if hull_area > 0 else 0.0))
 
     # 4. Extent (Area / Bounding Rect Area)
-    bx, by, bw, bh = cv2.boundingRect(contour)
     rect_area = bw * bh
-    extent = area / (rect_area + 1e-6) if rect_area > 0 else 0.0
-    extent = min(1.0, max(0.0, extent))
+    extent = min(1.0, max(0.0, area / (rect_area + 1e-6) if rect_area > 0 else 0.0))
 
-    # 5. Equivalent Diameter
+    # 5-6. Equivalent Diameter & Perimeter to Area
     equiv_diameter = np.sqrt((4.0 * area) / np.pi)
-
-    # 6. Perimeter to Area
     peri_to_area = peri / (area + 1e-6)
 
-    # 7. Internal cell pixel intensity statistics & central pallor ratio (Local ROI)
+    # 7-8. Internal cell pixel intensity statistics & central pallor ratio (Local ROI)
     if bw > 0 and bh > 0:
-        c_rel = contour - [bx, by]
         roi_gray = gray_img[by:by + bh, bx:bx + bw]
         c_mask = np.zeros((bh, bw), dtype=np.uint8)
-        cv2.drawContours(c_mask, [c_rel], -1, 255, -1)
+        cv2.drawContours(c_mask, [contour - [bx, by]], -1, 255, -1)
         cell_pixels = roi_gray[c_mask == 255]
     else:
-        c_mask = np.zeros((1, 1), dtype=np.uint8)
         cell_pixels = np.array([], dtype=np.uint8)
 
     if len(cell_pixels) > 0:
@@ -111,19 +113,7 @@ def compute_cell_features(contour: np.ndarray, gray_img: np.ndarray) -> Dict[str
         mean_intensity = 0.0
         std_intensity = 0.0
 
-    # 8. Central Pallor Ratio (Inner region relative area for hypochromia scoring)
-    if len(cell_pixels) >= 15 and bw > 4 and bh > 4:
-        dist = cv2.distanceTransform(c_mask, cv2.DIST_L2, 3)
-        max_d = float(np.max(dist))
-        if max_d > 2.0:
-            c_min, c_max = float(np.min(cell_pixels)), float(np.max(cell_pixels))
-            rng = max(1.0, c_max - c_min)
-            # Central pallor region in brightfield is higher luminance than hemoglobin rim
-            pallor_ratio = float(np.sum(cell_pixels >= (c_min + 0.65 * rng)) / len(cell_pixels))
-        else:
-            pallor_ratio = 0.0
-    else:
-        pallor_ratio = 0.0
+    pallor_ratio = _pallor_from_pixels(cell_pixels) if (bw > 4 and bh > 4) else 0.0
 
     return {
         "area": area,

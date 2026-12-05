@@ -46,11 +46,15 @@ export async function persistAnalysisToSupabase({
   const mlProb = data.diagnosis.ml_probability;
 
   try {
+    // Only persist identifiable patient fields when backed by an authenticated Supabase session
+    const { data: sessionData } = await supabase.auth.getSession();
+    const isAuthenticated = Boolean(sessionData?.session?.user);
+
     await supabase.from("analyses").insert({
       patient_id: patientId.trim() || "UNKNOWN",
-      patient_name: patientName?.trim() || null,
-      age: Number.isFinite(parsedAge) ? parsedAge : null,
-      gender: sex?.trim() || null,
+      patient_name: isAuthenticated ? (patientName?.trim() || null) : null,
+      age: isAuthenticated && Number.isFinite(parsedAge) ? parsedAge : null,
+      gender: isAuthenticated ? (sex?.trim() || null) : null,
       smear_image_url: smearImageUrl || null,
       diagnostic_result: data.diagnosis.is_positive ? "POSITIVE" : "NEGATIVE",
       calibrated_prob: mlProb != null ? mlProb / 100 : null,
@@ -66,7 +70,7 @@ export async function persistAnalysisToSupabase({
         data.morphological_findings?.rejected_elliptocytes ??
         0,
       resolution_um_px: data.calibration?.scale_um_per_px ?? null,
-      report_html: data.report_html ?? null,
+      report_html: null, // ponytail: avoid storing redundant ~220KB base64 HTML per row
       metadata: {
         status: data.diagnosis.status,
         severity_grade: data.diagnosis.severity_grade,

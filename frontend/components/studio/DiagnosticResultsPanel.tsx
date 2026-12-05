@@ -275,7 +275,7 @@ export function DiagnosticResultsPanel({
                   AR {cell.aspect_ratio}
                 </div>
                 <div className="text-[10px] font-mono text-slate-500">
-                  {cell.r_tip_min_um != null ? `R ${cell.r_tip_min_um}\u00b5m` : `CSF ${cell.circularity}`}
+                  CSF {cell.circularity}
                 </div>
               </div>
             ))}

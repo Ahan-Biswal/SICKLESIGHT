@@ -79,7 +79,7 @@ export interface DistributionData {
 }
 
 export interface VisualEvidence {
-  original_image_b64: string;
+  original_image_b64?: string;
   annotated_image_b64: string;
   sickle_gallery: SickleGalleryItem[];
   distribution: DistributionData;

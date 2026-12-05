@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import React from "react";
+import React, { useState } from "react";
 import { Microscope, UploadCloud, Camera } from "lucide-react";
 import { Lens } from "@/registry/magicui/lens";
 import { DiagnosticResponse } from "@/app/types";
@@ -29,6 +29,17 @@ export function MicroscopeViewport({
   onBrowseClick,
   onCameraClick,
 }: MicroscopeViewportProps) {
+  const [tapZoom, setTapZoom] = useState<1 | 2 | 3>(1);
+  const rawImageSrc =
+    previewUrl ||
+    (result?.visual_evidence.original_image_b64
+      ? `data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`
+      : "");
+  const annotatedImageSrc = result
+    ? `data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`
+    : "";
+  const activeImageSrc = showOverlay ? annotatedImageSrc : rawImageSrc || annotatedImageSrc;
+
   const normalCount =
     result?.hematology_metrics.normal_rbc_count ??
     Math.max(
@@ -52,7 +63,7 @@ export function MicroscopeViewport({
           <h3 className="text-sm font-semibold text-slate-900">Microscopic Field Viewer</h3>
           <p className="text-xs text-slate-500 mt-0.5">
             {result
-              ? "Hover over smear to magnify (2.2\u00d7)"
+              ? "Hover on desktop or tap zoom controls to inspect cells"
               : isLoading
               ? "Processing blood smear image..."
               : selectedFile
@@ -62,58 +73,79 @@ export function MicroscopeViewport({
         </div>
 
         {result && (
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 border border-slate-200 self-start sm:self-center">
-            <button
-              type="button"
-              onClick={() => setShowOverlay(true)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                showOverlay
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Annotated Overlay
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowOverlay(false)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                !showOverlay
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Raw Smear
-            </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 border border-slate-200">
+              {([1, 2, 3] as const).map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  onClick={() => setTapZoom(z)}
+                  aria-label={`Set magnification ${z}x`}
+                  className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                    tapZoom === z
+                      ? "bg-white text-sky-700 shadow-xs font-semibold"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {z}&times;
+                </button>
+              ))}
+            </div>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setShowOverlay(true)}
+                className={`min-h-8 px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  showOverlay
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Annotated Overlay
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOverlay(false)}
+                className={`min-h-8 px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  !showOverlay
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Raw Smear
+              </button>
+            </div>
           </div>
         )}
       </div>
 
       {/* Optical Canvas */}
-      <div className="relative w-full h-[420px] lg:h-[480px] bg-slate-950 flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[480px] bg-slate-950 flex items-center justify-center overflow-hidden">
         {result ? (
-          <Lens
-            zoomFactor={2.2}
-            lensSize={160}
-            isStatic={false}
-            ariaLabel="Microscope Field Magnifier"
-            className="w-full h-full flex items-center justify-center"
-          >
-            <div className="relative w-full h-full flex items-center justify-center">
+          tapZoom > 1 ? (
+            <div className="w-full h-full overflow-auto touch-pan-x touch-pan-y flex items-start justify-start">
               <img
-                src={`data:image/jpeg;base64,${result.visual_evidence.original_image_b64}`}
-                alt="Raw Erythrocyte Field"
-                className="w-full h-full object-contain pointer-events-none select-none max-h-[480px] transition-opacity duration-150"
-                style={{ opacity: showOverlay ? 0 : 1 }}
-              />
-              <img
-                src={`data:image/jpeg;base64,${result.visual_evidence.annotated_image_b64}`}
-                alt="Annotated Erythrocyte Overlay"
-                className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none max-h-[480px] transition-opacity duration-150"
-                style={{ opacity: showOverlay ? 1 : 0 }}
+                src={activeImageSrc}
+                alt={showOverlay ? "Annotated Erythrocyte Overlay" : "Raw Erythrocyte Field"}
+                className="max-w-none object-contain select-none"
+                style={{ width: `${tapZoom * 100}%`, height: `${tapZoom * 100}%` }}
               />
             </div>
-          </Lens>
+          ) : (
+            <Lens
+              zoomFactor={2.2}
+              lensSize={160}
+              isStatic={false}
+              ariaLabel="Microscope Field Magnifier"
+              className="w-full h-full flex items-center justify-center"
+            >
+              <img
+                src={activeImageSrc}
+                alt={showOverlay ? "Annotated Erythrocyte Overlay" : "Raw Erythrocyte Field"}
+                className="w-full h-full object-contain pointer-events-none select-none max-h-[480px]"
+              />
+            </Lens>
+          )
         ) : isLoading ? (
           <div className="relative w-full h-full flex items-center justify-center">
             {previewUrl ? (

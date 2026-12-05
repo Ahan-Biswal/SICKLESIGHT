@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { X, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ShineBorder } from "@/registry/magicui/shine-border";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 interface AuthModalProps {
@@ -183,12 +182,6 @@ export const AuthModal = ({
               className="relative w-full max-w-[440px] my-auto text-left z-10"
             >
               <Card className="relative w-full max-h-[92vh] flex flex-col rounded-2xl border border-slate-300 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-slate-900">
-          <ShineBorder
-            borderRadius={16}
-            borderWidth={1.5}
-            duration={12}
-            shineColor={["#A07CFE", "#FE8FB5", "#FFBE7B"]}
-          />
 
           {/* Close button (curved) */}
           <button
