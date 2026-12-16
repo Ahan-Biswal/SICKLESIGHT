@@ -646,8 +646,7 @@ export default function DiagnosticDashboard() {
 
       <footer className="w-full border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500 no-print">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="text-base font-mono text-left font-bold">Medical Screening Notice: SickleSight is a visual screening aid and does not replace a full medical diagnosis. Any positive or uncertain result should be reviewed by a qualified healthcare professional alongside standard blood tests (such as hemoglobin electrophoresis or HPLC).</span>
-          <span></span>
+          <span>Medical Screening Notice: SickleSight is a visual screening aid and does not replace a full medical diagnosis. Any positive or uncertain result should be reviewed by a qualified healthcare professional alongside standard blood tests (such as hemoglobin electrophoresis or HPLC).</span>
         </div>
       </footer>
 
