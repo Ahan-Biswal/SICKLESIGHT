@@ -71,6 +71,9 @@ models/*.joblib
 # Internal Agent / Assistant Configuration
 .agents/
 
+# Private Local Inline Copy Editor (never pushed to GitHub)
+local-editor/
+
 # Patient Lab Records & Spreadsheets (PII Protection)
 *.xlsx
 *.xls

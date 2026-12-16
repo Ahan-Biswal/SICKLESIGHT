@@ -221,7 +221,7 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
             onClick={onEnterStudio}
             className="liquid-glass rounded-full px-7 py-3.5 mt-7 sm:mt-8 text-sm font-medium text-white transition duration-300 hover:bg-white/10 inline-flex items-center space-x-2.5 group cursor-pointer shadow-xl w-fit"
           >
-            <span>Launch Diagnostic Studio</span>
+            <span>Launch Screening Model</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
           </button>
         </div>

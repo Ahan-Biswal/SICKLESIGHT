@@ -6,7 +6,7 @@ const sections: DocsSectionItem[] = [
   { id: "how-it-works", num: "02", title: "How the Process Works", iconKey: "steps" },
   { id: "cell-types", num: "03", title: "How Cells Are Identified", iconKey: "shapes" },
   { id: "understanding-results", num: "04", title: "Understanding Your Results", iconKey: "file" },
-  { id: "batch-guide", num: "05", title: "Single & Batch Screening", iconKey: "layers" },
+  { id: "batch-guide", num: "05", title: "Using the Workstation", iconKey: "layers" },
   { id: "tips-privacy", num: "06", title: "Image Tips & Data Privacy", iconKey: "shield" },
 ];
 
@@ -216,19 +216,14 @@ export default function DocumentationPage() {
               <div className="text-xs font-semibold text-sky-700 border-b border-slate-100 pb-2.5">
                 05 // Using the Workstation
               </div>
-              <h2 className="text-xl font-bold text-slate-900">Single &amp; Batch Screening</h2>
+              <h2 className="text-xl font-bold text-slate-900">Using the Workstation</h2>
               <ul className="list-disc pl-5 space-y-2 text-sm text-slate-600 leading-relaxed">
                 <li>
                   <strong>Single Smear Screening:</strong> Enter optional patient details, upload one
                   blood smear photo (or pick one of the built-in Normal / Positive reference samples),
-                  and click <em>Run Diagnostic Screening</em>. You can toggle between the raw image
-                  and the color-marked overlay, hover to zoom in, and view or print the report.
-                </li>
-                <li>
-                  <strong>Batch Screening:</strong> Switch to the <em>Batch Screening</em> tab to
-                  drop multiple smear images at once. Assign a Patient ID to each image (individually
-                  or in bulk), run screening across the queue, filter by Positive or Normal results,
-                  and export a CSV summary spreadsheet.
+                  and click <em>Run Diagnostic Screening</em>. Preliminary image quality checks run
+                  automatically before evaluation; you can toggle between the raw image and the
+                  color-marked overlay, hover to zoom in, and view or print the report.
                 </li>
               </ul>
             </section>

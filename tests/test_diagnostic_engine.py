@@ -126,6 +126,7 @@ def test_pipeline_and_report_html_escaping():
         patient_id='<script>alert("id")</script>',
         patient_name='<img src=x onerror=alert(1)>',
         physician='Dr. "Test" & Co',
+        force_analyze=True,
     )
 
     assert res["success"] is True
@@ -189,9 +190,24 @@ def test_fastapi_endpoints():
         cv2.circle(smear, (80 + (idx % 4) * 110, 80 + (idx // 4) * 110), 16, (120, 90, 150), -1)
     ok, enc = cv2.imencode(".jpg", smear)
     assert ok
+    # Without force_analyze, 12 RBCs triggers the two-tier soft QC gate
+    soft_qc_upload = client.post(
+        "/api/analyze",
+        files={"file": ("smear.jpg", enc.tobytes(), "image/jpeg")},
+    )
+    assert soft_qc_upload.status_code == 200
+    soft_body = soft_qc_upload.json()
+    assert soft_body["success"] is False
+    assert soft_body["qc_passed"] is False
+    assert soft_body["qc"]["tier"] == "soft_fail"
+    assert soft_body["qc"]["can_override"] is True
+    assert soft_body["image_quality"] == "Poor"
+
+    # With force_analyze=true, borderline smear proceeds to full diagnostic output
     valid_upload = client.post(
         "/api/analyze",
         files={"file": ("smear.jpg", enc.tobytes(), "image/jpeg")},
+        data={"force_analyze": "true"},
     )
     assert valid_upload.status_code == 200
     assert valid_upload.json()["visual_evidence"]["original_image_b64"] == ""
@@ -288,3 +304,66 @@ def test_report_omits_stripped_clinical_labels():
     assert "Referring Physician" not in html
     assert "7.8" not in html
     assert "R<sub>tip</sub>" not in html
+
+
+def test_two_tier_qc_gate_all_factors():
+    from src.pipeline import evaluate_image_qc
+
+    # 1. All 6 parameters pass -> Acceptable
+    ok = evaluate_image_qc(
+        laplacian_var=42.0,
+        mean_brightness=210.0,
+        bg_intensity=235.0,
+        mean_stain_contrast=65.0,
+        total_true_rbcs=120,
+        anchor_count=45,
+        used_fallback=False,
+        scale_um_per_px=0.25,
+        unresolved_clumps=3,
+        total_contours=125,
+    )
+    assert ok["passed"] is True
+    assert ok["tier"] == "pass"
+    assert ok["can_override"] is False
+    assert ok["image_quality"] == "Acceptable"
+    assert ok["issues"] == []
+
+    # 2. Borderline exposure + low stain contrast + elevated clumping -> soft_fail (Poor, overridable)
+    soft = evaluate_image_qc(
+        laplacian_var=20.0,
+        mean_brightness=60.0,
+        bg_intensity=90.0,
+        mean_stain_contrast=20.0,
+        total_true_rbcs=80,
+        anchor_count=10,
+        used_fallback=False,
+        scale_um_per_px=0.25,
+        unresolved_clumps=30,
+        total_contours=100,
+    )
+    assert soft["passed"] is False
+    assert soft["tier"] == "soft_fail"
+    assert soft["can_override"] is True
+    assert soft["image_quality"] == "Poor"
+    params = {i["parameter"] for i in soft["issues"]}
+    assert {"exposure", "stain_contrast", "clumping_ratio"}.issubset(params)
+
+    # 3. Severe blur or extreme clumping -> hard_fail (Poor, not overridable)
+    hard = evaluate_image_qc(
+        laplacian_var=4.2,
+        mean_brightness=210.0,
+        bg_intensity=235.0,
+        mean_stain_contrast=50.0,
+        total_true_rbcs=80,
+        anchor_count=10,
+        used_fallback=False,
+        scale_um_per_px=0.25,
+        unresolved_clumps=60,
+        total_contours=100,
+    )
+    assert hard["passed"] is False
+    assert hard["tier"] == "hard_fail"
+    assert hard["can_override"] is False
+    assert hard["image_quality"] == "Poor"
+    hard_params = {i["parameter"] for i in hard["issues"]}
+    assert {"focus", "clumping_ratio"}.issubset(hard_params)

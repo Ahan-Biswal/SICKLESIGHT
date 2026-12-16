@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { BatchItem, DistributionData } from "@/app/types";
+import { DistributionData } from "@/app/types";
 
 interface HistogramChartProps {
   title: string;
@@ -229,133 +229,6 @@ export function MorphometryDistributionCharts({
           cutoffLabel="≥1.9"
           getBarColor={(i) => (i >= 3 ? "#D55E00" : i < 2 ? "#009E73" : "#0284c7")}
         />
-      </div>
-    </div>
-  );
-}
-
-export function BatchCohortTriagePlot({
-  items,
-  onInspectItem,
-}: {
-  items: BatchItem[];
-  onInspectItem: (item: BatchItem) => void;
-}) {
-  const completed = items
-    .filter((i) => i.status === "completed" && i.result?.hematology_metrics)
-    .sort(
-      (a, b) =>
-        (b.result?.hematology_metrics.sickling_index_pct || 0) -
-        (a.result?.hematology_metrics.sickling_index_pct || 0)
-    );
-
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-
-  if (completed.length === 0) return null;
-
-  const activeItem = completed.find((it) => it.id === hoveredId) || completed[0];
-  const maxSi = Math.max(
-    3.0,
-    ...completed.map((it) => it.result?.hematology_metrics.sickling_index_pct || 0)
-  );
-  const w = Math.max(360, completed.length * 46 + 48);
-  const h = 132;
-  const padL = 34;
-  const padR = 14;
-  const padT = 14;
-  const padB = 26;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const step = plotW / completed.length;
-  const barW = Math.min(32, Math.max(12, step - 10));
-
-  const yForSi = (si: number) => padT + plotH - (Math.min(si, maxSi) / maxSi) * plotH;
-  const yBorder = yForSi(0.5);
-  const yPos = yForSi(1.5);
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-4 space-y-2.5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">Batch Cohort Sickling Triage</h3>
-          <p className="text-xs text-slate-500">
-            Sorted by Sickling Index (%) &bull; Click or tap any bar to inspect smear
-          </p>
-        </div>
-        <div className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800 shrink-0 tabular-nums">
-          <strong>{activeItem.patientId}</strong>:{" "}
-          {activeItem.result?.hematology_metrics.sickling_index_pct}% SI &bull;{" "}
-          {activeItem.result?.diagnosis.severity_grade}
-        </div>
-      </div>
-
-      <div className="overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${w} ${h}`}
-          style={{ minWidth: `${Math.min(w, 600)}px` }}
-          className="w-full h-36 select-none"
-          role="img"
-          aria-label="Batch cohort sickling index chart"
-        >
-          {/* Reference threshold lines */}
-          <line x1={padL} y1={yBorder} x2={w - padR} y2={yBorder} stroke="#E69F00" strokeDasharray="4 3" />
-          <text x={padL - 4} y={yBorder + 3} textAnchor="end" fontSize="8.5" fill="#b45309">
-            0.5%
-          </text>
-
-          <line x1={padL} y1={yPos} x2={w - padR} y2={yPos} stroke="#D55E00" strokeDasharray="4 3" />
-          <text x={padL - 4} y={yPos + 3} textAnchor="end" fontSize="8.5" fontWeight="600" fill="#D55E00">
-            1.5%
-          </text>
-
-          <line x1={padL} y1={padT + plotH} x2={w - padR} y2={padT + plotH} stroke="#cbd5e1" />
-
-          {completed.map((it, i) => {
-            const si = it.result?.hematology_metrics.sickling_index_pct || 0;
-            const isPos = it.result?.diagnosis.is_positive;
-            const yTop = yForSi(si);
-            const bh = Math.max(si > 0 ? 3 : 1.5, padT + plotH - yTop);
-            const bx = padL + i * step + (step - barW) / 2;
-            const color = isPos || si >= 1.5 ? "#D55E00" : si >= 0.5 ? "#E69F00" : "#009E73";
-            const isSelected = it.id === activeItem.id;
-
-            return (
-              <g
-                key={it.id}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredId(it.id)}
-                onClick={() => {
-                  setHoveredId(it.id);
-                  onInspectItem(it);
-                }}
-              >
-                <rect x={padL + i * step} y={padT} width={step} height={plotH + padB} fill="transparent" />
-                <rect
-                  x={bx}
-                  y={padT + plotH - bh}
-                  width={barW}
-                  height={bh}
-                  rx={3}
-                  fill={color}
-                  fillOpacity={isSelected ? 1 : 0.85}
-                  stroke={isSelected ? "#0f172a" : "none"}
-                  strokeWidth={isSelected ? 1.2 : 0}
-                >
-                  <title>{`${it.patientId}: ${si}% SI (${it.result?.diagnosis.severity_grade})`}</title>
-                </rect>
-                <text
-                  x={bx + barW / 2}
-                  y={h - 8}
-                  textAnchor="middle"
-                  fontSize="8.5"
-                  fill="#475569"
-                >
-                  {it.patientId.length > 8 ? `${it.patientId.slice(0, 7)}…` : it.patientId}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
       </div>
     </div>
   );

@@ -65,6 +65,7 @@ class Base64AnalyzeRequest(BaseModel):
     age: Optional[str] = ""
     sex: Optional[str] = ""
     referring_physician: Optional[str] = ""
+    force_analyze: bool = False
 
 
 @app.get("/api/health")
@@ -87,7 +88,8 @@ def analyze_smear_upload(
     patient_name: Optional[str] = Form(""),
     age: Optional[str] = Form(""),
     sex: Optional[str] = Form(""),
-    referring_physician: Optional[str] = Form("")
+    referring_physician: Optional[str] = Form(""),
+    force_analyze: bool = Form(False),
 ):
     try:
         # Sync def runs in FastAPI's worker threadpool so OpenCV work doesn't block /api/health
@@ -105,8 +107,11 @@ def analyze_smear_upload(
             sex=sex or "",
             physician=referring_physician or "",
             include_original_b64=False,
+            force_analyze=force_analyze,
         )
         if not result.get("success", False):
+            if result.get("qc_passed") is False:
+                return result
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
 
         return result
@@ -134,9 +139,12 @@ def analyze_smear_base64(payload: Base64AnalyzeRequest):
             patient_name=payload.patient_name or "",
             age=payload.age or "",
             sex=payload.sex or "",
-            physician=payload.referring_physician or ""
+            physician=payload.referring_physician or "",
+            force_analyze=payload.force_analyze,
         )
         if not result.get("success", False):
+            if result.get("qc_passed") is False:
+                return result
             raise HTTPException(status_code=422, detail=result.get("error", "Analysis failed."))
 
         return result

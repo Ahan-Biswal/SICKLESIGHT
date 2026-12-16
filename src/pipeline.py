@@ -41,6 +41,221 @@ OVERLAY_COLORS_BGR = {
 }
 
 
+def evaluate_image_qc(
+    laplacian_var: float,
+    mean_brightness: float,
+    bg_intensity: float,
+    mean_stain_contrast: float,
+    total_true_rbcs: int,
+    anchor_count: int,
+    used_fallback: bool,
+    scale_um_per_px: float,
+    unresolved_clumps: int,
+    total_contours: int,
+) -> Dict[str, Any]:
+    """
+    Two-tier preliminary Quality Control (QC) gate evaluated before diagnostic inference.
+
+    Evaluates 6 parameters:
+      1. Optical sharpness (Laplacian variance)
+      2. Exposure (mean FOV brightness & background intensity)
+      3. Stain contrast (mean background-to-cell intensity delta)
+      4. Cell density (total segmented true RBCs)
+      5. Self-calibration anchors (normal discocyte count >= 3)
+      6. Clumping ratio (unresolved clumps / total contours)
+
+    Returns a structured QC payload with tier in {"pass", "soft_fail", "hard_fail"}
+    and image_quality strictly in {"Acceptable", "Poor"}.
+    """
+    clumping_ratio = unresolved_clumps / max(1, total_contours)
+    issues: List[Dict[str, Any]] = []
+
+    def add_issue(
+        parameter: str,
+        label: str,
+        severity: str,
+        observed: str,
+        threshold: str,
+        message: str,
+    ) -> None:
+        issues.append({
+            "parameter": parameter,
+            "label": label,
+            "severity": severity,
+            "observed": observed,
+            "threshold": threshold,
+            "message": message,
+        })
+
+    # 1. Optical Sharpness / Focus
+    if laplacian_var < 6.0:
+        add_issue(
+            "focus",
+            "Focus & Sharpness",
+            "hard",
+            f"{laplacian_var:.1f}",
+            ">= 15.0 (hard min 6.0)",
+            "The image is too blurry to see cell edges clearly. Please refocus the microscope or hold the camera steady and try again.",
+        )
+    elif laplacian_var < 15.0:
+        add_issue(
+            "focus",
+            "Focus & Sharpness",
+            "soft",
+            f"{laplacian_var:.1f}",
+            ">= 15.0",
+            "The image is slightly blurry, which can make cell shapes harder to read. Try adjusting the focus for a sharper photo.",
+        )
+
+    # 2. Exposure (Under-exposed or Over-exposed)
+    if bg_intensity < 70.0 or mean_brightness < 45.0:
+        add_issue(
+            "exposure",
+            "Brightness",
+            "hard",
+            f"{mean_brightness:.0f} (bg {bg_intensity:.0f})",
+            "65–246",
+            "The image is too dark. Turn up the microscope light and take another photo.",
+        )
+    elif bg_intensity < 95.0 or mean_brightness < 65.0:
+        add_issue(
+            "exposure",
+            "Brightness",
+            "soft",
+            f"{mean_brightness:.0f} (bg {bg_intensity:.0f})",
+            "65–246",
+            "The image is a bit dark. Increasing the light slightly will help us see the cells better.",
+        )
+    elif mean_brightness > 252.0:
+        add_issue(
+            "exposure",
+            "Brightness",
+            "hard",
+            f"{mean_brightness:.0f}",
+            "65–246",
+            "The image is too bright and washed out. Lower the microscope light and try again.",
+        )
+    elif mean_brightness > 246.0:
+        add_issue(
+            "exposure",
+            "Brightness",
+            "soft",
+            f"{mean_brightness:.0f}",
+            "65–246",
+            "The image is slightly too bright. Lowering the light a little can improve clarity.",
+        )
+
+    # 3. Stain Contrast
+    if mean_stain_contrast < 16.0:
+        add_issue(
+            "stain_contrast",
+            "Cell Visibility",
+            "hard",
+            f"{mean_stain_contrast:.1f}",
+            ">= 24.0 (hard min 16.0)",
+            "The cells are too faint against the background. Check the slide staining or lighting and try again.",
+        )
+    elif mean_stain_contrast < 24.0:
+        add_issue(
+            "stain_contrast",
+            "Cell Visibility",
+            "soft",
+            f"{mean_stain_contrast:.1f}",
+            ">= 24.0",
+            "The cells look slightly faint against the background. Better staining or lighting may improve accuracy.",
+        )
+
+    # 4. Cell Density
+    if total_true_rbcs < 10:
+        add_issue(
+            "cell_density",
+            "Cell Count",
+            "hard",
+            f"{total_true_rbcs} RBCs",
+            ">= 50 RBCs (hard min 10)",
+            "Too few red blood cells were found in this photo. Please capture an area with more cells spread out.",
+        )
+    elif total_true_rbcs < 50:
+        add_issue(
+            "cell_density",
+            "Cell Count",
+            "soft",
+            f"{total_true_rbcs} RBCs",
+            ">= 50 RBCs",
+            "There are fewer red blood cells than ideal in this photo. Capturing an area with more evenly spread cells is recommended.",
+        )
+
+    # 5. Self-Calibration Anchors
+    if used_fallback:
+        add_issue(
+            "calibration_anchors",
+            "Size Calibration",
+            "soft",
+            f"{anchor_count} anchors",
+            ">= 3 normal discocytes",
+            "Not enough normal round red blood cells were found to auto-calibrate cell sizes. Results will use a default size estimate.",
+        )
+
+    # 6. Clumping Ratio
+    if clumping_ratio > 0.50:
+        add_issue(
+            "clumping_ratio",
+            "Cell Separation",
+            "hard",
+            f"{clumping_ratio * 100:.0f}%",
+            "<= 25% (hard max 50%)",
+            "Too many cells are overlapping or stuck together. Move to a thinner area of the slide where cells are spread apart and try again.",
+        )
+    elif clumping_ratio > 0.25:
+        add_issue(
+            "clumping_ratio",
+            "Cell Separation",
+            "soft",
+            f"{clumping_ratio * 100:.0f}%",
+            "<= 25%",
+            "Some cells are overlapping or clumped together. A thinner area of the slide will give more accurate results.",
+        )
+
+    has_hard = any(i["severity"] == "hard" for i in issues)
+    has_soft = any(i["severity"] == "soft" for i in issues)
+    if has_hard:
+        tier = "hard_fail"
+    elif has_soft:
+        tier = "soft_fail"
+    else:
+        tier = "pass"
+
+    passed = tier == "pass"
+    can_override = tier == "soft_fail"
+    image_quality = "Acceptable" if passed else "Poor"
+
+    if tier == "hard_fail":
+        summary_message = "This image isn't clear enough for an accurate check. Please fix the issue(s) below and try again."
+    elif tier == "soft_fail":
+        summary_message = "This image has minor quality issues that could affect accuracy. You can upload a clearer photo or continue anyway."
+    else:
+        summary_message = "Image quality looks good."
+
+    return {
+        "passed": passed,
+        "tier": tier,
+        "can_override": can_override,
+        "overridden": False,
+        "image_quality": image_quality,
+        "summary_message": summary_message,
+        "issues": issues,
+        "metrics": {
+            "sharpness_laplacian": round(laplacian_var, 2),
+            "mean_brightness": round(mean_brightness, 1),
+            "bg_intensity": round(bg_intensity, 1),
+            "stain_contrast": round(mean_stain_contrast, 1),
+            "total_true_rbcs": total_true_rbcs,
+            "anchor_count": anchor_count,
+            "clumping_ratio": round(clumping_ratio, 3),
+        },
+    }
+
+
 class SCADiagnosticPipeline:
     def __init__(self, model_dir: str = "models", mode: str = "default"):
         """
@@ -87,6 +302,7 @@ class SCADiagnosticPipeline:
         sex: str = "",
         physician: str = "",
         include_original_b64: bool = True,
+        force_analyze: bool = False,
     ) -> Dict[str, Any]:
         """
         Performs end-to-end diagnostic analysis on a blood smear image.
@@ -193,8 +409,32 @@ class SCADiagnosticPipeline:
         # Clean Physical Sickling Index
         sickling_index = (sickle_count / max(1, total_true_rbcs)) * 100.0
 
-        # Optical diagnostics
+        # Optical & Preliminary QC Gate (evaluated BEFORE ML classifier & diagnostic decision)
         laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        qc_result = evaluate_image_qc(
+            laplacian_var=laplacian_var,
+            mean_brightness=float(seg.get("mean_brightness", np.mean(gray))),
+            bg_intensity=float(seg.get("bg_intensity", 230.0)),
+            mean_stain_contrast=float(seg.get("mean_stain_contrast", 0.0)),
+            total_true_rbcs=total_true_rbcs,
+            anchor_count=cal_info["anchor_count"],
+            used_fallback=cal_info["used_fallback"],
+            scale_um_per_px=scale_um_per_px,
+            unresolved_clumps=morph_counts.get("UNRESOLVED_CLUMP", 0),
+            total_contours=len(valid_cnts),
+        )
+        if qc_result["tier"] == "hard_fail" or (qc_result["tier"] == "soft_fail" and not force_analyze):
+            return {
+                "success": False,
+                "qc_passed": False,
+                "qc": qc_result,
+                "image_quality": qc_result["image_quality"],
+                "quality_warnings": [iss["message"] for iss in qc_result["issues"]],
+                "error": qc_result["summary_message"],
+            }
+        if qc_result["tier"] == "soft_fail" and force_analyze:
+            qc_result["overridden"] = True
+
         mean_circ = float(np.mean(circ_values)) if circ_values else 0.85
         std_circ = float(np.std(circ_values)) if circ_values else 0.05
         mean_ar = float(np.mean(ar_values)) if ar_values else 1.15
@@ -291,18 +531,8 @@ class SCADiagnosticPipeline:
             diagnostic_status = "NEGATIVE (Normal Morphology)"
             severity_grade = "Normal"
 
-        quality_warnings = []
-        if cal_info["used_fallback"]:
-            quality_warnings.append(
-                f"Biological self-calibration fell back to nominal {scale_um_per_px:.3f} µm/px "
-                f"(only {cal_info['anchor_count']} normal discocyte anchors found; >= 3 required)."
-            )
-        if total_true_rbcs < 50:
-            quality_warnings.append("Low cell density (< 50 RBCs). Examination of an adequate monolayer (100-300 RBCs) recommended.")
-        if laplacian_var < 15.0:
-            quality_warnings.append("Sub-optimal optical sharpness (Laplacian variance < 15.0). Verify microscope focus.")
-
-        image_quality = "Acceptable" if (total_true_rbcs >= 50 and not cal_info["used_fallback"] and laplacian_var >= 15.0) else "Poor"
+        quality_warnings = [iss["message"] for iss in qc_result["issues"]]
+        image_quality = qc_result["image_quality"]
 
         # 7. Generate Color-Blind-Safe 4-Color Visual Overlay Image (Okabe-Ito Palette)
         annotated = img.copy()
@@ -365,6 +595,8 @@ class SCADiagnosticPipeline:
 
         res_payload = {
             "success": True,
+            "qc_passed": qc_result["passed"],
+            "qc": qc_result,
             "patient_id": patient_id,
             "diagnosis": {
                 "status": diagnostic_status,

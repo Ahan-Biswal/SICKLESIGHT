@@ -68,7 +68,7 @@ export function MicroscopeViewport({
               ? "Processing blood smear image..."
               : selectedFile
               ? `${selectedFile.name} \u2022 Ready for screening`
-              : "400\u00d7 / 1000\u00d7 peripheral blood smear"}
+              : ""}
           </p>
         </div>
 

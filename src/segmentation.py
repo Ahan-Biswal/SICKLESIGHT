@@ -105,9 +105,12 @@ def extract_smear_contours(
     thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, k3, iterations=1)
 
     cnts, hier = cv2.findContours(thresh, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
-    bg_intensity = float(np.percentile(gray[fov > 0], 95)) if np.any(fov > 0) else 230.0
+    fov_pixels = gray[fov > 0]
+    bg_intensity = float(np.percentile(fov_pixels, 95)) if fov_pixels.size > 0 else 230.0
+    mean_brightness = float(np.mean(fov_pixels)) if fov_pixels.size > 0 else float(np.mean(gray))
 
     valid_cnts: List[np.ndarray] = []
+    stain_contrasts: List[float] = []
     for i, c in enumerate(cnts):
         # RETR_CCOMP sets parent == -1 for all foreground objects (including cells inside an outer vignette ring)
         if hier is not None and hier[0, i, 3] != -1:
@@ -123,9 +126,13 @@ def extract_smear_contours(
         roi_mask = np.zeros((bh, bw), dtype=np.uint8)
         cv2.drawContours(roi_mask, [c - [bx, by]], -1, 255, -1)
         mean_c = cv2.mean(gray[by:by + bh, bx:bx + bw], mask=roi_mask)[0]
-        if (bg_intensity - mean_c) < min_stain_contrast:
+        contrast = bg_intensity - mean_c
+        if contrast < min_stain_contrast:
             continue
         valid_cnts.append(c)
+        stain_contrasts.append(float(contrast))
+
+    mean_stain_contrast = float(np.mean(stain_contrasts)) if stain_contrasts else 0.0
 
     return {
         "image": proc_img,
@@ -133,6 +140,8 @@ def extract_smear_contours(
         "fov_mask": fov,
         "contours": valid_cnts,
         "bg_intensity": bg_intensity,
+        "mean_brightness": mean_brightness,
+        "mean_stain_contrast": mean_stain_contrast,
     }
 
 

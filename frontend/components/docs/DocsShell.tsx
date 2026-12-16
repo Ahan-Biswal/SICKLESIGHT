@@ -130,7 +130,7 @@ export function DocsShell({
 
       <footer className="w-full border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>SICKLESIGHT &bull; Automated Blood Smear Screening &bull; Investigational &amp; Screening Use Only</span>
+          <span>SickleSight is a visual screening aid and does not replace a full medical diagnosis. Any positive or uncertain result should be reviewed by a qualified healthcare professional alongside standard blood tests (such as hemoglobin electrophoresis or HPLC).</span>
           <span>Pathologist Review &amp; Confirmation Required</span>
         </div>
       </footer>

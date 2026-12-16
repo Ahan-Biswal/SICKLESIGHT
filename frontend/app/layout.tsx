@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 
 const plusJakartaSans = localFont({
@@ -17,7 +18,7 @@ const firaCode = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SickleSight | Clinical Hematology Vision & Erythrocyte Morphology AI",
+  title: "SickleSight |  Vision & Erythrocyte Morphology AI",
   description:
     "Clinical-grade automated erythrocyte morphology analysis and Sickle Cell screening platform using computer vision and ensemble machine learning.",
 };
@@ -35,6 +36,9 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-500 selection:text-white transition-colors duration-200 font-sans">
         {children}
+        {process.env.NODE_ENV === "development" && (
+          <Script src="http://127.0.0.1:3099/overlay.js" strategy="afterInteractive" />
+        )}
       </body>
     </html>
   );

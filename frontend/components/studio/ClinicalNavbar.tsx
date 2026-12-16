@@ -80,9 +80,9 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
           >
             <Image src="/logo.svg" alt="SickleSight" width={28} height={28} className="rounded-md shrink-0" />
             <div className="flex items-baseline space-x-2">
-              <span className="text-lg font-extrabold tracking-tight font-telemetry">SICKLESIGHT</span>
+              <span className="text-lg font-extrabold tracking-tight font-telemetry text-rose-600 italic py-1 mb-2">SICKLESIGHT</span>
               <span className="hidden sm:inline text-xs font-medium text-slate-500">
-                Clinical Hematology
+                
               </span>
             </div>
           </Link>

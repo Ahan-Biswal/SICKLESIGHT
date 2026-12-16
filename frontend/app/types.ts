@@ -85,8 +85,40 @@ export interface VisualEvidence {
   distribution: DistributionData;
 }
 
+export interface QCIssue {
+  parameter: string;
+  label?: string;
+  severity: "hard" | "soft";
+  observed: string;
+  threshold: string;
+  message: string;
+}
+
+export interface QCMetrics {
+  sharpness_laplacian: number;
+  mean_brightness: number;
+  bg_intensity: number;
+  stain_contrast: number;
+  total_true_rbcs: number;
+  anchor_count: number;
+  clumping_ratio: number;
+}
+
+export interface QCResult {
+  passed: boolean;
+  tier: "pass" | "soft_fail" | "hard_fail";
+  can_override: boolean;
+  overridden?: boolean;
+  image_quality: "Acceptable" | "Poor";
+  summary_message: string;
+  issues: QCIssue[];
+  metrics: QCMetrics;
+}
+
 export interface DiagnosticResponse {
   success: boolean;
+  qc_passed?: boolean;
+  qc?: QCResult;
   patient_id: string;
   diagnosis: DiagnosisResult;
   image_quality?: string;
@@ -100,16 +132,4 @@ export interface DiagnosticResponse {
   report_html?: string;
   report_pdf_b64?: string;
   error?: string;
-}
-
-export interface BatchItem {
-  id: string;
-  file: File;
-  previewUrl: string;
-  patientId: string;
-  patientName?: string;
-  status: "pending" | "processing" | "completed" | "error";
-  result?: DiagnosticResponse;
-  error?: string;
-  durationMs?: number;
 }
