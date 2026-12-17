@@ -67,6 +67,65 @@ def fill_cell_holes(binary_mask: np.ndarray, max_hole_area: int = 1500) -> np.nd
     return filled
 
 
+def _split_touching_contour(
+    c: np.ndarray,
+    median_single_area: float,
+    min_area: int,
+    max_area: int,
+) -> List[np.ndarray]:
+    """
+    Splits touching/overlapping RBC clumps using Distance-Transform + Marker-Controlled
+    Watershed on a local ROI. Single cells (1 distance peak) are returned untouched.
+    """
+    area = float(cv2.contourArea(c))
+    if median_single_area <= 0 or area < 1.45 * median_single_area:
+        return [c]
+
+    bx, by, bw, bh = cv2.boundingRect(c)
+    pad = 4
+    rw, rh = bw + 2 * pad, bh + 2 * pad
+    roi_mask = np.zeros((rh, rw), dtype=np.uint8)
+    cv2.drawContours(roi_mask, [c - [bx - pad, by - pad]], -1, 255, -1)
+
+    dist = cv2.distanceTransform(roi_mask, cv2.DIST_L2, 5)
+    max_d = float(dist.max())
+    if max_d < 4.5:
+        return [c]
+
+    single_diam = np.sqrt(4.0 * median_single_area / np.pi)
+    k_size = max(7, int(0.65 * single_diam) | 1)
+    k_nms = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size))
+    local_max = (dist == cv2.dilate(dist, k_nms)) & (dist >= 0.45 * max_d) & (dist >= 4.0)
+
+    num_peaks, peak_labels = cv2.connectedComponents(local_max.astype(np.uint8))
+    if num_peaks - 1 < 2:
+        return [c]
+
+    # Build watershed markers: background = 1, peaks = 2..K+1, unknown = 0
+    sure_bg = cv2.dilate(roi_mask, np.ones((3, 3), np.uint8), iterations=1)
+    markers = np.zeros((rh, rw), dtype=np.int32)
+    markers[sure_bg == 0] = 1
+    markers[peak_labels > 0] = peak_labels[peak_labels > 0] + 1
+
+    # Watershed on inverted distance transform (smooth, stain-independent relief)
+    norm_dist = cv2.normalize(dist, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    inv_relief = 255 - norm_dist
+    relief_bgr = cv2.cvtColor(inv_relief, cv2.COLOR_GRAY2BGR)
+    cv2.watershed(relief_bgr, markers)
+
+    split_cnts: List[np.ndarray] = []
+    for label_id in range(2, num_peaks + 1):
+        comp_mask = ((markers == label_id) & (roi_mask > 0)).astype(np.uint8) * 255
+        sub_cnts, _ = cv2.findContours(comp_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for sc in sub_cnts:
+            sc_area = cv2.contourArea(sc)
+            if min_area <= sc_area <= max_area:
+                sc_shifted = sc + [bx - pad, by - pad]
+                split_cnts.append(sc_shifted)
+
+    return split_cnts if len(split_cnts) >= 2 else [c]
+
+
 def extract_smear_contours(
     img: np.ndarray,
     max_dim: int = DEFAULT_MAX_DIM,
@@ -134,6 +193,16 @@ def extract_smear_contours(
 
     mean_stain_contrast = float(np.mean(stain_contrasts)) if stain_contrasts else 0.0
 
+    # 5. Split touching/overlapping RBC clumps via Distance-Transform + Watershed
+    if len(valid_cnts) >= 5:
+        areas = np.array([cv2.contourArea(c) for c in valid_cnts], dtype=np.float64)
+        # Use 40th percentile as single-cell anchor so heavy clumping doesn't inflate median_single_area
+        single_area_est = float(np.percentile(areas, 40))
+        refined_cnts: List[np.ndarray] = []
+        for c in valid_cnts:
+            refined_cnts.extend(_split_touching_contour(c, single_area_est, min_area=min_area, max_area=max_area))
+        valid_cnts = refined_cnts
+
     return {
         "image": proc_img,
         "gray": gray,
@@ -168,7 +237,7 @@ def validate_smear_field(
         )
 
     h, w = gray.shape[:2]
-    fov_inner = cv2.erode(fov_mask, np.ones((15, 15), np.uint8), iterations=1)
+    fov_inner = cv2.erode(fov_mask, np.ones((25, 25), np.uint8), iterations=2)
     if not np.any(fov_inner):
         fov_inner = fov_mask
 
@@ -191,8 +260,17 @@ def validate_smear_field(
         )
 
     rect_ratios: List[float] = []
+    circ_list: List[float] = []
+    sol_list: List[float] = []
     for c in contours:
         area = cv2.contourArea(c)
+        peri = cv2.arcLength(c, True)
+        hull = cv2.convexHull(c)
+        hull_area = cv2.contourArea(hull)
+        solidity = (area / hull_area) if hull_area > 0 else 0.0
+        circularity = (4.0 * np.pi * area / (peri * peri)) if peri > 0 else 0.0
+        sol_list.append(solidity)
+        circ_list.append(circularity)
         (_, _), (rw, rh), _ = cv2.minAreaRect(c)
         if rw * rh > 0:
             rect_ratios.append(area / (rw * rh))
@@ -208,7 +286,15 @@ def validate_smear_field(
     fov_px = max(int(np.count_nonzero(fov_mask)), 1)
     coverage = float(fg_pixels.size) / float(fov_px)
     fg_std = float(np.std(fg_pixels)) if fg_pixels.size > 0 else 0.0
-    if coverage < 0.018 or (coverage < 0.035 and fg_std > 62.0):
+    median_circ = float(np.median(circ_list)) if circ_list else 0.0
+    median_sol = float(np.median(sol_list)) if sol_list else 0.0
+    is_valid_sparse_smear = (
+        (coverage >= 0.004)
+        and (len(contours) >= 10)
+        and (median_circ >= 0.70)
+        and (median_sol >= 0.93)
+    )
+    if not is_valid_sparse_smear and (coverage < 0.018 or (coverage < 0.035 and fg_std > 62.0)):
         return (
             False,
             "Uploaded image does not resemble a valid stained blood smear monolayer. Please upload a clear microscopic blood smear photograph.",

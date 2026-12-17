@@ -30,6 +30,7 @@ if PROJECT_ROOT not in sys.path:
 from src.segmentation import extract_smear_contours, validate_smear_field
 from src.cell_geometry import calibrate_smear_scale, analyze_cell_geometry
 from src.morphology import compute_pallor_ratio, compute_smear_level_morphology_scores
+from src.features import extract_smear_features_from_contours
 from src.report import generate_clinical_report_html
 
 # Okabe-Ito (Wong 2011, Nature Methods) color-blind-safe overlay palette in OpenCV BGR
@@ -435,13 +436,19 @@ class SCADiagnosticPipeline:
         morph_scores = compute_smear_level_morphology_scores(cell_records)
         anisocytosis = float(morph_scores["anisocytosis"]["value"]) if "anisocytosis" in morph_scores else (float(np.std(diam_values) / (np.mean(diam_values) + 1e-6) * 100.0) if diam_values else 13.0)
 
-        # 6. Diagnostic Decision & Biophysical Veto Gate
+        # 6. Diagnostic Decision (RedTell-style expanded features + calibrated ML classifier)
         ml_prob = None
         if self.classifier_artifact and "model" in self.classifier_artifact:
             try:
                 clf = self.classifier_artifact["model"]
                 rbc_denom = max(1, total_true_rbcs)
-                feature_map = {
+                feature_map = extract_smear_features_from_contours(
+                    gray=gray,
+                    fov_mask=seg["fov_mask"],
+                    contours=valid_cnts,
+                    bg_intensity=float(seg.get("bg_intensity", 230.0)),
+                ) or {}
+                feature_map.update({
                     "clean_sickling_index_pct": sickling_index,
                     "normal_discocyte_pct": (normal_count / rbc_denom) * 100.0,
                     "doublet_pct": (doublet_count / rbc_denom) * 100.0,
@@ -455,10 +462,10 @@ class SCADiagnosticPipeline:
                     "mean_solidity": mean_solidity,
                     "median_r_tip_min_um": median_rtip,
                     "scale_um_per_px": scale_um_per_px,
-                }
+                })
                 f_names = self.classifier_artifact.get("feature_names", None)
                 if f_names:
-                    f_df = pd.DataFrame([[feature_map[col] for col in f_names]], columns=f_names)
+                    f_df = pd.DataFrame([[feature_map.get(col, np.nan) for col in f_names]], columns=f_names)
                 else:
                     default_cols = [
                         "clean_sickling_index_pct",
@@ -470,7 +477,7 @@ class SCADiagnosticPipeline:
                         "mean_solidity",
                         "median_r_tip_min_um",
                     ]
-                    f_df = pd.DataFrame([[feature_map[col] for col in default_cols]], columns=default_cols)
+                    f_df = pd.DataFrame([[feature_map.get(col, np.nan) for col in default_cols]], columns=default_cols)
                 if hasattr(clf, "predict_proba"):
                     ml_prob = float(clf.predict_proba(f_df)[0, 1])
             except Exception:
