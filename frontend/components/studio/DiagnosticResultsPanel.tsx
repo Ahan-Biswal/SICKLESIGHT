@@ -154,11 +154,6 @@ export function DiagnosticResultsPanel({
             <h2 className="text-xl font-bold text-slate-900">{result.diagnosis.status}</h2>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-              <span>
-                Concordance:{" "}
-                <strong className="text-slate-900">{result.diagnosis.screening_agreement}</strong>
-              </span>
-              <span className="text-slate-300">&bull;</span>
               <span>Image Quality: {result.image_quality || "Acceptable"}</span>
             </div>
           </div>

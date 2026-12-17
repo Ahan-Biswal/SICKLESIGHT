@@ -132,6 +132,7 @@ def test_pipeline_and_report_html_escaping():
     assert res["success"] is True
     assert res["calibration"]["anchor_count"] >= 5
     assert "biophysical_veto" in res["diagnosis"]
+    assert res["diagnosis"]["biophysical_veto"]["veto_applied"] is False
     assert "elliptocyte_count" in res["hematology_metrics"]
     assert "<script>" not in res["report_html"]
     assert "onerror=alert(1)" in res["report_html"] and "<img src=x" not in res["report_html"]
@@ -190,26 +191,13 @@ def test_fastapi_endpoints():
         cv2.circle(smear, (80 + (idx % 4) * 110, 80 + (idx // 4) * 110), 16, (120, 90, 150), -1)
     ok, enc = cv2.imencode(".jpg", smear)
     assert ok
-    # Without force_analyze, 12 RBCs triggers the two-tier soft QC gate
-    soft_qc_upload = client.post(
-        "/api/analyze",
-        files={"file": ("smear.jpg", enc.tobytes(), "image/jpeg")},
-    )
-    assert soft_qc_upload.status_code == 200
-    soft_body = soft_qc_upload.json()
-    assert soft_body["success"] is False
-    assert soft_body["qc_passed"] is False
-    assert soft_body["qc"]["tier"] == "soft_fail"
-    assert soft_body["qc"]["can_override"] is True
-    assert soft_body["image_quality"] == "Poor"
-
-    # With force_analyze=true, borderline smear proceeds to full diagnostic output
+    # 12 discocytes passes QC now that RBC >= 50 is no longer required
     valid_upload = client.post(
         "/api/analyze",
         files={"file": ("smear.jpg", enc.tobytes(), "image/jpeg")},
-        data={"force_analyze": "true"},
     )
     assert valid_upload.status_code == 200
+    assert valid_upload.json()["success"] is True
     assert valid_upload.json()["visual_evidence"]["original_image_b64"] == ""
 
 

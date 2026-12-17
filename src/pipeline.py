@@ -172,17 +172,8 @@ def evaluate_image_qc(
             "Cell Count",
             "hard",
             f"{total_true_rbcs} RBCs",
-            ">= 50 RBCs (hard min 10)",
+            ">= 10 RBCs",
             "Too few red blood cells were found in this photo. Please capture an area with more cells spread out.",
-        )
-    elif total_true_rbcs < 50:
-        add_issue(
-            "cell_density",
-            "Cell Count",
-            "soft",
-            f"{total_true_rbcs} RBCs",
-            ">= 50 RBCs",
-            "There are fewer red blood cells than ideal in this photo. Capturing an area with more evenly spread cells is recommended.",
         )
 
     # 5. Self-Calibration Anchors
@@ -485,28 +476,17 @@ class SCADiagnosticPipeline:
             except Exception:
                 ml_prob = None
 
-        # Clinical Diagnostic Stratification with Biophysical Veto Gate
+        # Diagnostic Decision (pure ML classifier; biophysical geometry used as concordance indicator only)
         veto_applied = False
-        veto_reason = "Morphological geometry and ML classifier in concordance."
         if ml_prob is not None:
-            if ml_prob >= 0.50:
-                if sickle_count >= 1:
-                    is_positive = True
-                    screening_agreement = "High"
-                else:
-                    is_positive = False
-                    screening_agreement = "Moderate"
-                    veto_applied = True
-                    veto_reason = "Biophysical veto suppressed positive ML prediction: 0 confirmed drepanocytes with sharp spicules (R_tip <= 1.1 µm)."
+            is_positive = bool(ml_prob >= 0.50)
+            in_concordance = (is_positive and sickle_count >= 1) or (not is_positive and sickle_count == 0)
+            if in_concordance:
+                screening_agreement = "High"
+                veto_reason = "Morphological geometry and ML classifier in concordance."
             else:
-                if sickle_count >= 3 and sickling_index >= 1.5:
-                    is_positive = True
-                    screening_agreement = "Moderate"
-                    veto_applied = True
-                    veto_reason = f"Biophysical override triggered: {sickle_count} confirmed drepanocytes ({sickling_index:.2f}% SI >= 1.5%)."
-                else:
-                    is_positive = False
-                    screening_agreement = "High" if sickle_count == 0 else "Moderate"
+                screening_agreement = "Moderate"
+                veto_reason = "ML classifier decision applied; morphological geometry shows borderline discrepancy."
         else:
             if (sickle_count >= 2 and sickling_index >= 0.8) or (sickle_count >= 1 and sickling_index >= 1.5) or (sickle_count >= 3):
                 is_positive = True
