@@ -62,13 +62,18 @@ export function MicroscopeViewport({
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-[#2C221E]">Microscopic Field Viewer</h3>
           <p className="text-[11px] text-[#6B5B54] truncate">
-            {result
-              ? "Hover on desktop or tap zoom controls to inspect cells"
-              : isLoading
-              ? "Processing blood smear image..."
-              : selectedFile
-              ? `${selectedFile.name} \u2022 Ready for screening`
-              : "Upload or select a control smear"}
+            {result ? (
+              <>
+                <span className="hidden lg:inline">Hover or use zoom controls to inspect cells</span>
+                <span className="lg:hidden">Tap zoom controls to inspect cells</span>
+              </>
+            ) : isLoading ? (
+              "Processing blood smear image..."
+            ) : selectedFile ? (
+              `${selectedFile.name} \u2022 Ready for screening`
+            ) : (
+              "Upload or select a control smear"
+            )}
           </p>
         </div>
 
@@ -120,7 +125,13 @@ export function MicroscopeViewport({
       </div>
 
       {/* Optical Canvas */}
-      <div className="relative w-full h-[42dvh] sm:h-[420px] lg:h-auto lg:flex-1 lg:min-h-[340px] bg-[#2C221E] flex items-center justify-center overflow-hidden">
+      <div
+        className={`relative w-full flex items-center justify-center overflow-hidden ${
+          result || previewUrl
+            ? "aspect-[4/3] max-h-[45dvh] lg:aspect-auto lg:max-h-none lg:flex-1 lg:min-h-[340px] bg-[#FAF8F5]"
+            : "h-[34dvh] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[340px] bg-[#FAF8F5]"
+        }`}
+      >
         {result ? (
           tapZoom > 1 ? (
             <div className="w-full h-full overflow-auto touch-pan-x touch-pan-y flex items-start justify-start">
@@ -173,8 +184,13 @@ export function MicroscopeViewport({
             <div className="max-w-sm space-y-1">
               <div className="font-display text-xl text-[#2C221E]">No smear image selected</div>
               <p className="text-xs text-[#6B5B54] leading-relaxed">
-                Drag and drop a peripheral blood smear (JPG/PNG) here, click to browse, or load a
-                control sample above.
+                <span className="hidden lg:inline">
+                  Drag and drop a peripheral blood smear (JPG/PNG) here, click to browse, or load a
+                  control sample above.
+                </span>
+                <span className="lg:hidden">
+                  Tap below to capture or choose a blood smear photo, or load a control sample above.
+                </span>
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

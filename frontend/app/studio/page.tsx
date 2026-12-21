@@ -380,7 +380,11 @@ export default function DiagnosticDashboard() {
       />
 
       {/* Adaptive 3-Pane Console (Laptop) / Stacked Flow (Phone) */}
-      <main className="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr_380px] pb-24 lg:pb-0">
+      <main
+        className={`flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr_380px] lg:pb-0 ${
+          !result ? "pb-28" : "pb-6"
+        }`}
+      >
         {/* LEFT RAIL: Patient Metadata + Pinned CTA */}
         <aside className="order-2 lg:order-1 bg-[#EFECE6] border-t lg:border-t-0 lg:border-r border-[#DFD9CE] flex flex-col lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5">
           <div className="space-y-4 flex-1">
@@ -471,35 +475,31 @@ export default function DiagnosticDashboard() {
                     {(selectedFile.size / 1024).toFixed(0)} KB
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="text-[11px] font-semibold text-[#C81E32] hover:underline cursor-pointer shrink-0"
-                >
-                  Clear
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-[11px] font-semibold text-[#0891B2] hover:underline cursor-pointer"
+                  >
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="lg:hidden text-[11px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+                  >
+                    Retake
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="text-[11px] font-semibold text-[#C81E32] hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
               </div>
             )}
-
-            {/* Mobile Side-by-Side Capture Controls */}
-            <div className="grid grid-cols-2 gap-2.5 lg:hidden">
-              <button
-                type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                className="min-h-12 px-3 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Take Photo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-12 px-3 rounded-xl border border-[#DFD9CE] bg-[#FAF8F5] hover:bg-[#e5e0d7] text-[#2C221E] text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors"
-              >
-                <UploadCloud className="w-4 h-4 text-[#0891B2]" />
-                <span>Select Image</span>
-              </button>
-            </div>
           </div>
 
           {/* Desktop Pinned Primary Run Button */}
@@ -654,8 +654,8 @@ export default function DiagnosticDashboard() {
             />
           </div>
 
-          {/* Persistent Slim Medical Notice Bar */}
-          <div className="px-3 py-2 rounded-lg bg-[#EFECE6] border border-[#DFD9CE] text-[11px] text-[#6B5B54] leading-snug shrink-0 no-print">
+          {/* Persistent Slim Medical Notice Bar (Desktop center bottom) */}
+          <div className="hidden lg:block px-3 py-2 rounded-lg bg-[#EFECE6] border border-[#DFD9CE] text-[11px] text-[#6B5B54] leading-snug shrink-0 no-print">
             <strong className="text-[#2C221E]">Medical Screening Notice:</strong> SickleSight is a visual screening aid and does not replace a medical diagnosis. Positive or uncertain results require review by a qualified healthcare professional alongside standard tests (HPLC / electrophoresis).
           </div>
         </section>
@@ -681,29 +681,41 @@ export default function DiagnosticDashboard() {
             </div>
           )}
         </aside>
+
+        {/* Mobile Medical Screening Notice (Bottom of flow, after Results) */}
+        <div className="order-4 lg:hidden px-4 pt-2 pb-4 no-print">
+          <div className="px-3 py-2.5 rounded-lg bg-[#EFECE6] border border-[#DFD9CE] text-[11px] text-[#6B5B54] leading-snug">
+            <strong className="text-[#2C221E]">Medical Screening Notice:</strong> SickleSight is a visual screening aid and does not replace a medical diagnosis. Positive or uncertain results require review by a qualified healthcare professional alongside standard tests (HPLC / electrophoresis).
+          </div>
+        </div>
       </main>
 
-      {/* Phone Fixed Bottom Thumb Action Bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-t border-[#DFD9CE] p-3 no-print">
-        <button
-          type="button"
-          onClick={() => runAnalysis(false)}
-          disabled={isLoading || !selectedFile || !isMetadataComplete}
-          className="w-full min-h-12 px-5 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-sm font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm"
+      {/* Phone Fixed Bottom Thumb Action Bar (hidden after results load to maximize reading space) */}
+      {!result && (
+        <div
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-t border-[#DFD9CE] p-3 no-print"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
-          {isLoading ? (
-            <>
-              <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-              <span>Analyzing Smear...</span>
-            </>
-          ) : (
-            <>
-              <span>Run Diagnostic Screening</span>
-              <ArrowRight className="w-4 h-4" />
-            </>
-          )}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => runAnalysis(false)}
+            disabled={isLoading || !selectedFile || !isMetadataComplete}
+            className="w-full min-h-12 px-5 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-sm font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                <span>Analyzing Smear...</span>
+              </>
+            ) : (
+              <>
+                <span>Run Diagnostic Screening</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
       <AuthModal
         isOpen={authModalOpen}

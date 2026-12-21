@@ -206,7 +206,9 @@ export function DiagnosticResultsPanel({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2C221E]">
             Hematology Metrics
           </h3>
-          <span className="text-[10px] font-telemetry text-[#6B5B54]">Ref</span>
+          <span className="text-[10px] font-telemetry font-semibold uppercase tracking-wider text-[#6B5B54]">
+            Observed
+          </span>
         </div>
 
         <div className="divide-y divide-[#DFD9CE]/70">
