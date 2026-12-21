@@ -20,6 +20,8 @@ def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray
     """
     Detects the circular microscope field of view (FOV) to suppress dark
     aperture borders, vignettes, and peripheral artifacts.
+    Uses Otsu thresholding automatically when dark eyepiece borders are present
+    so glare on the eyepiece or desk corners is never included in the FOV.
     Returns a binary mask (uint8, 0 or 255) of the valid smear area.
     """
     if len(img.shape) == 3:
@@ -27,14 +29,19 @@ def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray
     else:
         gray = img.copy()
 
-    # Threshold dark periphery
-    _, fov_raw = cv2.threshold(gray, threshold_val, 255, cv2.THRESH_BINARY)
-    
+    # If image has dark eyepiece/vignette borders, Otsu separates bright field from dark glare
+    if float(np.percentile(gray, 15)) < 85.0 and float(np.percentile(gray, 85)) > 140.0:
+        otsu_thresh, _ = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        eff_thresh = max(threshold_val, int(otsu_thresh * 0.85))
+        _, fov_raw = cv2.threshold(gray, eff_thresh, 255, cv2.THRESH_BINARY)
+    else:
+        _, fov_raw = cv2.threshold(gray, threshold_val, 255, cv2.THRESH_BINARY)
+
     # Morphological closure to bridge interior cells
     kernel_large = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
     fov_mask = cv2.morphologyEx(fov_raw, cv2.MORPH_CLOSE, kernel_large, iterations=2)
     fov_mask = cv2.morphologyEx(fov_mask, cv2.MORPH_OPEN, kernel_large, iterations=1)
-    
+
     # Keep largest contour (the microscope field)
     cnts, _ = cv2.findContours(fov_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if cnts:
@@ -42,10 +49,10 @@ def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray
         clean_fov = np.zeros_like(gray, dtype=np.uint8)
         cv2.drawContours(clean_fov, [largest_c], -1, 255, -1)
         # Erode margin so no edge contour touches the dark border
-        kernel_erode = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+        kernel_erode = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
         clean_fov = cv2.erode(clean_fov, kernel_erode, iterations=1)
         return clean_fov
-        
+
     return fov_raw
 
 
@@ -262,6 +269,7 @@ def validate_smear_field(
     rect_ratios: List[float] = []
     circ_list: List[float] = []
     sol_list: List[float] = []
+    round_rbc_count = 0
     for c in contours:
         area = cv2.contourArea(c)
         peri = cv2.arcLength(c, True)
@@ -271,6 +279,8 @@ def validate_smear_field(
         circularity = (4.0 * np.pi * area / (peri * peri)) if peri > 0 else 0.0
         sol_list.append(solidity)
         circ_list.append(circularity)
+        if circularity >= 0.70 and solidity >= 0.92:
+            round_rbc_count += 1
         (_, _), (rw, rh), _ = cv2.minAreaRect(c)
         if rw * rh > 0:
             rect_ratios.append(area / (rw * rh))
@@ -291,8 +301,7 @@ def validate_smear_field(
     is_valid_sparse_smear = (
         (coverage >= 0.004)
         and (len(contours) >= 10)
-        and (median_circ >= 0.70)
-        and (median_sol >= 0.93)
+        and ((median_circ >= 0.70 and median_sol >= 0.93) or round_rbc_count >= 14)
     )
     if not is_valid_sparse_smear and (coverage < 0.018 or (coverage < 0.035 and fg_std > 62.0)):
         return (
