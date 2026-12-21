@@ -125,73 +125,75 @@ export function DiagnosticResultsPanel({
     <div className="space-y-4">
       {/* 1. Primary Diagnostic Finding Card */}
       <div
-        className={`bg-white border border-slate-200 rounded-xl shadow-xs p-5 border-l-4 ${
-          isPos ? "border-l-rose-600" : "border-l-emerald-600"
+        className={`bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl p-4 border-l-4 space-y-3 ${
+          isPos ? "border-l-[#C81E32]" : "border-l-[#0F766E]"
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center space-x-2">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-1.5">
               {isPos ? (
-                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-[#C81E32] shrink-0" />
               ) : (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0" />
               )}
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Screening Assessment
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                  isPos
-                    ? "bg-rose-50 text-rose-800 border-rose-200"
-                    : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                }`}
-              >
-                {result.diagnosis.severity_grade}
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B5B54]">
+                Screening Result
               </span>
             </div>
-
-            <h2 className="text-xl font-bold text-slate-900">{result.diagnosis.status}</h2>
-
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-              <span>Image Quality: {result.image_quality || "Acceptable"}</span>
-            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                isPos
+                  ? "bg-[#C81E32]/10 text-[#C81E32] border-[#C81E32]/25"
+                  : "bg-[#0F766E]/10 text-[#0F766E] border-[#0F766E]/25"
+              }`}
+            >
+              {result.diagnosis.severity_grade}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onViewReportHtml}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>View Report</span>
-            </button>
-            <button
-              type="button"
-              onClick={onDownloadReportPdf}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition-colors flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export PDF</span>
-            </button>
+          <h2 className="font-display text-2xl leading-snug text-[#2C221E]">
+            {result.diagnosis.status}
+          </h2>
+
+          <div className="text-[11px] text-[#6B5B54] font-telemetry">
+            Image Quality: {result.image_quality || "Acceptable"}
           </div>
         </div>
 
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onViewReportHtml}
+            className="min-h-9 px-3 rounded-lg text-xs font-semibold text-[#2C221E] bg-[#FAF8F5] border border-[#DFD9CE] hover:bg-[#e5e0d7] transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>View Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={onDownloadReportPdf}
+            className="min-h-9 px-3 rounded-lg text-xs font-semibold text-[#FAF8F5] bg-[#C81E32] hover:bg-[#A81829] transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export PDF</span>
+          </button>
+        </div>
+
         {vetoInfo?.veto_applied && (
-          <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start space-x-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-lg bg-[#EFECE6] border border-[#B45309]/40 text-xs text-[#2C221E] flex items-start space-x-2">
+            <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
             <span>
-              <strong>Biophysical Veto Gate:</strong> {vetoInfo.veto_reason}
+              <strong>Gate Note:</strong> {vetoInfo.veto_reason}
             </span>
           </div>
         )}
 
         {result.quality_warnings && result.quality_warnings.length > 0 && (
-          <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+          <div className="p-2.5 rounded-lg bg-[#EFECE6] border border-[#B45309]/40 text-xs text-[#2C221E] space-y-1">
             {result.quality_warnings.map((w, idx) => (
               <div key={idx} className="flex items-start space-x-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0 mt-0.5" />
                 <span>{w}</span>
               </div>
             ))}
@@ -199,52 +201,41 @@ export function DiagnosticResultsPanel({
         )}
       </div>
 
-      {/* 2. Normalized Quantitative Hematology Table */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900">Quantitative Hematology Metrics</h3>
-          <span className="text-xs text-slate-500">Summary Table</span>
+      {/* 2. Compact Quantitative Hematology List (Zero Horizontal Scroll in Right Drawer) */}
+      <div className="bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#DFD9CE] bg-[#EFECE6]/60 flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2C221E]">
+            Hematology Metrics
+          </h3>
+          <span className="text-[10px] font-telemetry text-[#6B5B54]">Ref</span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
-              <tr>
-                <th className="px-4 py-2.5 font-semibold">Parameter</th>
-                <th className="px-4 py-2.5 font-semibold">Observed</th>
-                <th className="px-4 py-2.5 font-semibold">Reference</th>
-                <th className="px-4 py-2.5 font-semibold">Interpretation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((row) => (
-                <tr key={row.label} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-2.5 font-medium text-slate-800">{row.label}</td>
-                  <td className="px-4 py-2.5 font-mono font-semibold text-slate-900 tabular-nums">
-                    {row.value}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-slate-500">{row.ref}</td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${
-                        row.highlight === "warn"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : row.highlight === "ok"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      {row.note}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="divide-y divide-[#DFD9CE]/70">
+          {rows.map((row) => (
+            <div key={row.label} className="px-4 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-[#2C221E] truncate">{row.label}</div>
+                <div className="text-[10px] text-[#6B5B54] font-telemetry truncate">
+                  {row.ref} &bull; {row.note}
+                </div>
+              </div>
+              <span
+                className={`text-xs font-telemetry font-bold px-2 py-0.5 rounded shrink-0 ${
+                  row.highlight === "warn"
+                    ? "bg-[#C81E32]/10 text-[#C81E32]"
+                    : row.highlight === "ok"
+                    ? "bg-[#0F766E]/10 text-[#0F766E]"
+                    : "text-[#2C221E]"
+                }`}
+              >
+                {row.value}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 2b. Interactive Population Distribution Charts (#1 & #2) */}
+      {/* 2b. Interactive Population Distribution Charts */}
       <MorphometryDistributionCharts
         distribution={result.visual_evidence?.distribution}
         anisocytosisPct={anisoVal}
@@ -252,32 +243,28 @@ export function DiagnosticResultsPanel({
 
       {/* 3. Drepanocyte Audit Gallery */}
       {result.visual_evidence.sickle_gallery && result.visual_evidence.sickle_gallery.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Flagged Sickle Cell Crops ({result.visual_evidence.sickle_gallery.length})
+        <div className="bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-[#DFD9CE] pb-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2C221E]">
+              Flagged Sickle Crops ({result.visual_evidence.sickle_gallery.length})
             </h3>
-            <span className="text-xs text-slate-500">Individual cell previews</span>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-            {result.visual_evidence.sickle_gallery.slice(0, 12).map((cell: SickleGalleryItem, idx: number) => (
+          <div className="grid grid-cols-3 gap-2">
+            {result.visual_evidence.sickle_gallery.slice(0, 9).map((cell: SickleGalleryItem, idx: number) => (
               <div
                 key={idx}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 text-center space-y-1"
+                className="p-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] text-center space-y-1"
               >
-                <div className="w-full h-14 rounded overflow-hidden bg-slate-900 flex items-center justify-center">
+                <div className="w-full h-12 rounded overflow-hidden bg-[#2C221E] flex items-center justify-center">
                   <img
                     src={`data:image/jpeg;base64,${cell.crop_b64}`}
                     alt={`Drepanocyte ${idx + 1}`}
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="text-[11px] font-mono font-semibold text-rose-700">
+                <div className="text-[10px] font-telemetry font-semibold text-[#C81E32]">
                   AR {cell.aspect_ratio}
-                </div>
-                <div className="text-[10px] font-mono text-slate-500">
-                  CSF {cell.circularity}
                 </div>
               </div>
             ))}
@@ -287,9 +274,11 @@ export function DiagnosticResultsPanel({
 
       {/* 4. Clinical Recommendations */}
       {result.recommendations && result.recommendations.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-2">
-          <h3 className="text-sm font-semibold text-slate-900">Clinical Follow-Up</h3>
-          <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600 leading-relaxed">
+        <div className="bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl p-4 space-y-1.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2C221E]">
+            Clinical Follow-Up
+          </h3>
+          <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#6B5B54] leading-relaxed">
             {result.recommendations.map((rec, i) => (
               <li key={i}>{rec}</li>
             ))}

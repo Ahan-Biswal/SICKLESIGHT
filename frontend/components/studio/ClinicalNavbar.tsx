@@ -71,26 +71,24 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full bg-[#FAF8F5]/95 backdrop-blur border-b border-[#DFD9CE] no-print shrink-0">
+      <div className="max-w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
         <div className="flex items-center space-x-6">
           <Link
             href="/"
-            className="flex items-center space-x-2.5 text-slate-900 hover:opacity-80 transition-opacity"
+            className="flex items-center space-x-2 hover:opacity-85 transition-opacity"
           >
-            <Image src="/logo.svg" alt="SickleSight" width={28} height={28} className="rounded-md shrink-0" />
-            <div className="flex items-baseline space-x-2">
-              <span className="text-lg font-extrabold tracking-tight font-telemetry text-rose-600 italic py-1 mb-2">SICKLESIGHT</span>
-              <span className="hidden sm:inline text-xs font-medium text-slate-500">
-                
-              </span>
-            </div>
+            <Image src="/logo.svg" alt="SickleSight" width={36} height={27} className="shrink-0" />
+            <span className="text-[17px] font-extrabold tracking-tight leading-none select-none">
+              <span className="text-[#A2102D]">SICKLE</span>
+              <span className="text-[#0B2038]">SIGHT</span>
+            </span>
           </Link>
 
           <nav className="hidden md:flex items-center space-x-1 text-sm">
             <Link
               href="/"
-              className="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="px-3 py-1.5 rounded-md text-[#6B5B54] hover:text-[#2C221E] hover:bg-[#EFECE6] transition-colors"
             >
               Overview
             </Link>
@@ -98,8 +96,8 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
               href="/studio"
               className={`px-3 py-1.5 rounded-md transition-colors ${
                 currentPath === "/studio"
-                  ? "bg-slate-100 text-slate-900 font-semibold"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  ? "bg-[#EFECE6] text-[#2C221E] font-semibold"
+                  : "text-[#6B5B54] hover:text-[#2C221E] hover:bg-[#EFECE6]"
               }`}
             >
               Diagnostic Studio
@@ -108,8 +106,8 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
               href="/docs"
               className={`px-3 py-1.5 rounded-md transition-colors ${
                 currentPath === "/docs"
-                  ? "bg-slate-100 text-slate-900 font-semibold"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  ? "bg-[#EFECE6] text-[#2C221E] font-semibold"
+                  : "text-[#6B5B54] hover:text-[#2C221E] hover:bg-[#EFECE6]"
               }`}
             >
               Documentation
@@ -119,15 +117,15 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
 
         <div className="hidden md:flex items-center space-x-3">
           {session ? (
-            <div className="flex items-center space-x-2.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700">
-              <CircleUserRound className="w-4 h-4 text-sky-600" />
+            <div className="flex items-center space-x-2.5 px-3 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#EFECE6] text-xs font-medium text-[#2C221E]">
+              <CircleUserRound className="w-4 h-4 text-[#0891B2]" />
               <span className="truncate max-w-[140px]">{session.name}</span>
-              <span className="text-slate-300">|</span>
+              <span className="text-[#DFD9CE]">|</span>
               <button
                 type="button"
                 onClick={handleSignOut}
                 title="Sign Out"
-                className="text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                className="text-[#6B5B54] hover:text-[#C81E32] transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -136,7 +134,7 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
             <button
               type="button"
               onClick={() => onOpenAuth("login")}
-              className="px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#EFECE6] text-xs font-semibold text-[#2C221E] hover:bg-[#e5e0d7] transition-colors cursor-pointer"
             >
               Lab Login
             </button>
@@ -147,7 +145,7 @@ export function ClinicalNavbar({ onOpenAuth, currentPath = "/studio" }: Clinical
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          className="md:hidden p-2 rounded-lg border border-[#DFD9CE] bg-[#EFECE6] text-[#2C221E] hover:bg-[#e5e0d7] cursor-pointer"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>

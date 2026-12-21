@@ -225,7 +225,17 @@ export default function DiagnosticDashboard() {
     }
   };
 
+  const isMetadataComplete =
+    patientId.trim().length > 0 &&
+    patientName.trim().length > 0 &&
+    age.trim().length > 0 &&
+    sex.trim().length > 0;
+
   const runAnalysis = async (forceAnalyze = false) => {
+    if (!isMetadataComplete) {
+      setErrorMessage("Please fill in all mandatory patient fields (*) before running screening.");
+      return;
+    }
     if (!selectedFile) {
       setErrorMessage("Please upload or select a microscopic blood smear image first.");
       return;
@@ -308,347 +318,392 @@ export default function DiagnosticDashboard() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-[#FAF8F5] text-[#2C221E] font-sans">
       <ClinicalNavbar onOpenAuth={handleOpenAuth} currentPath="/studio" />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* Page Header & Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Erythrocyte Screening Workstation
-            </h1>
-          </div>
-
-          <div className="flex items-center space-x-2.5 self-start sm:self-center">
-            {(result || qcFailure) && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 flex items-center space-x-1 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
+      {/* Top Studio Context Bar */}
+      <div className="w-full bg-[#FAF8F5] border-b border-[#DFD9CE] px-4 sm:px-6 h-12 flex items-center justify-between gap-3 shrink-0 no-print">
+        <div className="flex items-center space-x-2 text-xs min-w-0">
+          <span className="font-semibold text-[#2C221E] hidden sm:inline">Screening Studio</span>
+          <span className="text-[#DFD9CE] hidden sm:inline">/</span>
+          <span className="font-telemetry px-2 py-0.5 rounded bg-[#EFECE6] border border-[#DFD9CE] text-[#2C221E] truncate">
+            {patientId || "PT-SCAN-01"}
+          </span>
+          {(result || qcFailure) && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="px-2 py-1 text-[11px] font-medium rounded-md border border-[#DFD9CE] bg-[#EFECE6] text-[#2C221E] hover:bg-[#e5e0d7] flex items-center space-x-1 cursor-pointer shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
         </div>
 
-        {/* Error Banner */}
-        {errorMessage && (
-          <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium no-print">
-            {errorMessage}
-          </div>
-        )}
-
-        {/* Preliminary QC Gate Banner (Two-Tier) */}
-        {qcFailure && (
-          <div
-            className={`p-4 rounded-xl border text-xs space-y-3 no-print ${
-              qcFailure.tier === "hard_fail"
-                ? "bg-rose-50 border-rose-200 text-rose-900"
-                : "bg-amber-50 border-amber-200 text-amber-900"
-            }`}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          <span className="text-[11px] text-[#6B5B54] hidden md:inline">Samples:</span>
+          <button
+            type="button"
+            onClick={() => loadDemoSample("normal")}
+            disabled={isLoading || isLoadingSample}
+            className="min-h-8 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0F766E]/10 text-[#0F766E] border border-[#0F766E]/30 hover:bg-[#0F766E]/20 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center space-x-2">
-                {qcFailure.tier === "hard_fail" ? (
-                  <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                )}
-                <span className="font-bold text-sm">
-                  {qcFailure.tier === "hard_fail"
-                    ? "Image Not Clear Enough — Please Try Another Photo"
-                    : "Image Quality Notice — Best Results Need a Clearer Photo"}
-                </span>
-              </div>
-              <span className="px-2 py-0.5 rounded font-semibold bg-white/80 border border-current/20 w-fit">
-                Image Quality: {qcFailure.image_quality}
-              </span>
+            Normal Control
+          </button>
+          <button
+            type="button"
+            onClick={() => loadDemoSample("sickle")}
+            disabled={isLoading || isLoadingSample}
+            className="min-h-8 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#C81E32]/10 text-[#C81E32] border border-[#C81E32]/30 hover:bg-[#C81E32]/20 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            HbSS Positive
+          </button>
+        </div>
+      </div>
+
+      {/* Hidden File & Camera Inputs */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
+      {/* Adaptive 3-Pane Console (Laptop) / Stacked Flow (Phone) */}
+      <main className="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr_380px] pb-24 lg:pb-0">
+        {/* LEFT RAIL: Patient Metadata + Pinned CTA */}
+        <aside className="order-2 lg:order-1 bg-[#EFECE6] border-t lg:border-t-0 lg:border-r border-[#DFD9CE] flex flex-col lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5">
+          <div className="space-y-4 flex-1">
+            <div>
+              <h2 className="font-display text-xl text-[#2C221E] leading-tight">
+                Patient &amp; Specimen
+              </h2>
+              <p className="text-[11px] text-[#6B5B54] mt-0.5">
+                All fields marked with <span className="text-[#C81E32] font-bold">*</span> are mandatory for the screening report.
+              </p>
             </div>
 
-            <p className="leading-relaxed">{qcFailure.summary_message}</p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#6B5B54] uppercase tracking-wider mb-1">
+                  Patient ID <span className="text-[#C81E32]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={patientId}
+                  onChange={(e) => setPatientId(e.target.value)}
+                  placeholder="PT-2026-0891"
+                  className="w-full px-3 py-2 text-base sm:text-xs font-telemetry rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] text-[#2C221E] focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/30"
+                />
+              </div>
 
-            <ul className="space-y-1.5 list-disc pl-5">
-              {qcFailure.issues.map((issue, idx) => (
-                <li key={`${issue.parameter}-${idx}`}>
-                  <span className="font-semibold">
-                    {issue.label || issue.parameter.replace("_", " ")}:
-                  </span>{" "}
-                  {issue.message}
-                </li>
-              ))}
-            </ul>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#6B5B54] uppercase tracking-wider mb-1">
+                  Patient Name <span className="text-[#C81E32]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={patientName}
+                  onChange={(e) => setPatientName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] text-[#2C221E] focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/30"
+                />
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6B5B54] uppercase tracking-wider mb-1">
+                    Age <span className="text-[#C81E32]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    placeholder="Years"
+                    className="w-full px-3 py-2 text-base sm:text-xs font-telemetry rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] text-[#2C221E] focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6B5B54] uppercase tracking-wider mb-1">
+                    Sex <span className="text-[#C81E32]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sex}
+                    onChange={(e) => setSex(e.target.value)}
+                    placeholder="M/F"
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] text-[#2C221E] focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/30"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Active Specimen Card */}
+            {selectedFile && (
+              <div className="p-2.5 rounded-lg border border-[#DFD9CE] bg-[#FAF8F5] flex items-center gap-2.5">
+                {previewUrl && (
+                  <img
+                    src={previewUrl}
+                    alt="Smear thumbnail"
+                    className="w-10 h-10 rounded-md object-cover border border-[#DFD9CE] shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-[#2C221E] truncate">
+                    {selectedFile.name}
+                  </div>
+                  <div className="text-[11px] font-telemetry text-[#6B5B54]">
+                    {(selectedFile.size / 1024).toFixed(0)} KB
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="text-[11px] font-semibold text-[#C81E32] hover:underline cursor-pointer shrink-0"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Side-by-Side Capture Controls */}
+            <div className="grid grid-cols-2 gap-2.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="min-h-12 px-3 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Take Photo</span>
+              </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold cursor-pointer"
+                className="min-h-12 px-3 rounded-xl border border-[#DFD9CE] bg-[#FAF8F5] hover:bg-[#e5e0d7] text-[#2C221E] text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors"
               >
-                Upload Improved Image
+                <UploadCloud className="w-4 h-4 text-[#0891B2]" />
+                <span>Select Image</span>
               </button>
-              {qcFailure.can_override && (
-                <button
-                  type="button"
-                  onClick={() => runAnalysis(true)}
-                  disabled={isLoading}
-                  className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  Proceed Anyway
-                </button>
-              )}
             </div>
           </div>
-        )}
 
-        {/* Single Smear Flow */}
-        <div className="space-y-6">
-            {/* 1. Normalized Specimen & Patient Intake Form */}
-            <section className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-semibold text-slate-900">Patient metadata and user input</h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-500">Reference controls:</span>
-                  <button
-                    type="button"
-                    onClick={() => loadDemoSample("normal")}
-                    disabled={isLoading || isLoadingSample}
-                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    Normal Control
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => loadDemoSample("sickle")}
-                    disabled={isLoading || isLoadingSample}
-                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    HbSS Positive
-                  </button>
+          {/* Desktop Pinned Primary Run Button */}
+          <div className="hidden lg:block pt-4 mt-4 border-t border-[#DFD9CE]">
+            {!isMetadataComplete && (
+              <p className="text-[11px] text-[#C81E32] mb-2">
+                Fill in all required fields (*) to continue.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => runAnalysis(false)}
+              disabled={isLoading || !selectedFile || !isMetadataComplete}
+              className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  <span>Analyzing Smear...</span>
+                </>
+              ) : (
+                <>
+                  <span>Run Diagnostic Screening</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </aside>
+
+        {/* CENTER CANVAS: Microscope Viewer + QC / Progress + Notice */}
+        <section className="order-1 lg:order-2 bg-[#FAF8F5] flex flex-col lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5 gap-4">
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="p-3.5 rounded-xl bg-[#C81E32]/8 border border-[#C81E32]/25 text-[#2C221E] text-xs font-medium flex items-start space-x-2 no-print">
+              <XCircle className="w-4 h-4 text-[#C81E32] shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {/* Preliminary Two-Tier QC Gate Banner */}
+          {qcFailure && (
+            <div
+              className={`p-4 rounded-xl border text-xs space-y-2.5 no-print ${
+                qcFailure.tier === "hard_fail"
+                  ? "bg-[#C81E32]/8 border-[#C81E32]/30 text-[#2C221E]"
+                  : "bg-[#EFECE6] border-[#B45309]/40 text-[#2C221E]"
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  {qcFailure.tier === "hard_fail" ? (
+                    <XCircle className="w-4 h-4 text-[#C81E32] shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
+                  )}
+                  <span className="font-bold text-sm">
+                    {qcFailure.tier === "hard_fail"
+                      ? "Image Not Clear Enough — Please Try Another Photo"
+                      : "Image Quality Notice — Clearer Photo Recommended"}
+                  </span>
                 </div>
+                <span className="px-2 py-0.5 rounded font-telemetry text-[11px] font-semibold bg-[#FAF8F5] border border-[#DFD9CE] w-fit">
+                  Quality: {qcFailure.image_quality}
+                </span>
               </div>
 
-              {/* Standard Labeled Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Patient ID
-                  </label>
-                  <input
-                    type="text"
-                    value={patientId}
-                    onChange={(e) => setPatientId(e.target.value)}
-                    placeholder="PT-2026-0891"
-                    className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div className="lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Patient Name
-                  </label>
-                  <input
-                    type="text"
-                    value={patientName}
-                    onChange={(e) => setPatientName(e.target.value)}
-                    placeholder="Optional"
-                    className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Age</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={age}
-                      onChange={(e) => setAge(e.target.value)}
-                      placeholder="-"
-                      className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Sex</label>
-                    <input
-                      type="text"
-                      value={sex}
-                      onChange={(e) => setSex(e.target.value)}
-                      placeholder="M/F"
-                      className="w-full px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-sky-500"
-                    />
-                  </div>
-                </div>
-              </div>
+              <p className="text-[#6B5B54] leading-relaxed">{qcFailure.summary_message}</p>
 
-              {/* Smear Upload & Run Row */}
-              <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
+              <ul className="space-y-1 list-disc pl-5">
+                {qcFailure.issues.map((issue, idx) => (
+                  <li key={`${issue.parameter}-${idx}`}>
+                    <span className="font-semibold text-[#2C221E]">
+                      {issue.label || issue.parameter.replace("_", " ")}:
+                    </span>{" "}
+                    <span className="text-[#6B5B54]">{issue.message}</span>
+                  </li>
+                ))}
+              </ul>
 
-                {selectedFile ? (
-                  <div className="flex flex-wrap items-center gap-3 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50">
-                    {previewUrl && (
-                      <img
-                        src={previewUrl}
-                        alt="Smear thumbnail"
-                        className="w-8 h-8 rounded object-cover border border-slate-200"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-900 truncate max-w-[200px]">
-                        {selectedFile.name}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {(selectedFile.size / 1024).toFixed(0)} KB
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="text-xs font-medium text-sky-700 hover:underline cursor-pointer"
-                    >
-                      Change
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => cameraInputRef.current?.click()}
-                      className="md:hidden text-xs font-medium text-sky-700 hover:underline inline-flex items-center space-x-1 cursor-pointer"
-                    >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>Retake</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="text-xs font-medium text-rose-600 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-4 py-2 rounded-lg border border-dashed border-slate-300 hover:border-sky-500 bg-slate-50 hover:bg-sky-50/40 text-xs font-medium text-slate-700 flex items-center space-x-2 cursor-pointer transition-colors w-fit"
-                    >
-                      <UploadCloud className="w-4 h-4 text-sky-600" />
-                      <span>Upload Blood Smear Image (JPG, PNG)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => cameraInputRef.current?.click()}
-                      className="md:hidden px-4 py-2 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-800 flex items-center space-x-2 cursor-pointer transition-colors w-fit"
-                    >
-                      <Camera className="w-4 h-4 text-sky-600" />
-                      <span>Take Photo</span>
-                    </button>
-                  </div>
-                )}
-
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => runAnalysis(false)}
-                  disabled={isLoading || !selectedFile}
-                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3.5 py-2 rounded-lg bg-[#FAF8F5] border border-[#DFD9CE] hover:bg-[#e5e0d7] text-[#2C221E] font-semibold cursor-pointer"
                 >
-                  {isLoading ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                      <span>Analyzing Smear...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Run Diagnostic Screening</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
+                  Upload Improved Image
                 </button>
+                {qcFailure.can_override && (
+                  <button
+                    type="button"
+                    onClick={() => runAnalysis(true)}
+                    disabled={isLoading}
+                    className="px-3.5 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400e] text-[#FAF8F5] font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Proceed Anyway
+                  </button>
+                )}
               </div>
-            </section>
+            </div>
+          )}
 
-            {/* 2. Loading Progress Card */}
-            {isLoading && (
-              <section className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800">Running Screening Pipeline</span>
-                  <span className="font-mono font-semibold text-sky-700">{processingProgress}%</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full bg-sky-600 transition-all duration-300"
-                    style={{ width: `${processingProgress}%` }}
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1 text-xs">
-                  {[
-                    "FOV & Stain Segmentation",
-                    "Biological Self-Calibration",
-                    "Invariant Geometry & Veto",
-                    "Hematology Synthesis",
-                  ].map((label, idx) => (
-                    <div
-                      key={label}
-                      className={`px-3 py-2 rounded-lg border text-xs ${
-                        processingStage > idx
-                          ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-medium"
-                          : processingStage === idx
-                          ? "bg-sky-50 border-sky-200 text-sky-800 font-semibold"
-                          : "bg-slate-50 border-slate-200 text-slate-500"
-                      }`}
-                    >
-                      {idx + 1}. {label}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* 3. Microscope Viewer & Normalized Results */}
-            <section className="space-y-6">
-              <MicroscopeViewport
-                result={result}
-                isLoading={isLoading}
-                previewUrl={previewUrl}
-                selectedFile={selectedFile}
-                showOverlay={showOverlay}
-                setShowOverlay={setShowOverlay}
-                onDrop={handleDrop}
-                onBrowseClick={() => fileInputRef.current?.click()}
-                onCameraClick={() => cameraInputRef.current?.click()}
-              />
-
-              {result && (
-                <DiagnosticResultsPanel
-                  result={result}
-                  onViewReportHtml={handleViewReportHtml}
-                  onDownloadReportPdf={handleDownloadReportPdf}
+          {/* Loading Progress Strip */}
+          {isLoading && (
+            <div className="bg-[#EFECE6] border border-[#DFD9CE] rounded-xl p-4 space-y-2.5 shrink-0">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#2C221E]">Running Screening Pipeline</span>
+                <span className="font-telemetry font-semibold text-[#0891B2]">{processingProgress}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#DFD9CE] overflow-hidden">
+                <div
+                  className="h-full bg-[#0891B2] transition-all duration-300"
+                  style={{ width: `${processingProgress}%` }}
                 />
-              )}
-            </section>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                {[
+                  "FOV & Segmentation",
+                  "Self-Calibration",
+                  "Geometry Analysis",
+                  "ML Synthesis",
+                ].map((label, idx) => (
+                  <div
+                    key={label}
+                    className={`px-2 py-1.5 rounded-md border truncate ${
+                      processingStage > idx
+                        ? "bg-[#0F766E]/10 border-[#0F766E]/30 text-[#0F766E] font-medium"
+                        : processingStage === idx
+                        ? "bg-[#0891B2]/10 border-[#0891B2]/30 text-[#0891B2] font-semibold"
+                        : "bg-[#FAF8F5] border-[#DFD9CE] text-[#6B5B54]"
+                    }`}
+                  >
+                    {idx + 1}. {label}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Microscope Viewer Stage */}
+          <div className="flex-1 flex flex-col min-h-0">
+            <MicroscopeViewport
+              result={result}
+              isLoading={isLoading}
+              previewUrl={previewUrl}
+              selectedFile={selectedFile}
+              showOverlay={showOverlay}
+              setShowOverlay={setShowOverlay}
+              onDrop={handleDrop}
+              onBrowseClick={() => fileInputRef.current?.click()}
+              onCameraClick={() => cameraInputRef.current?.click()}
+            />
           </div>
+
+          {/* Persistent Slim Medical Notice Bar */}
+          <div className="px-3 py-2 rounded-lg bg-[#EFECE6] border border-[#DFD9CE] text-[11px] text-[#6B5B54] leading-snug shrink-0 no-print">
+            <strong className="text-[#2C221E]">Medical Screening Notice:</strong> SickleSight is a visual screening aid and does not replace a medical diagnosis. Positive or uncertain results require review by a qualified healthcare professional alongside standard tests (HPLC / electrophoresis).
+          </div>
+        </section>
+
+        {/* RIGHT DRAWER: Morphotriage Results */}
+        <aside className="order-3 bg-[#EFECE6] border-t lg:border-t-0 lg:border-l border-[#DFD9CE] lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5">
+          {result ? (
+            <DiagnosticResultsPanel
+              result={result}
+              onViewReportHtml={handleViewReportHtml}
+              onDownloadReportPdf={handleDownloadReportPdf}
+            />
+          ) : (
+            <div className="h-full min-h-[200px] flex flex-col items-center justify-center text-center p-6 rounded-xl border border-dashed border-[#DFD9CE] bg-[#FAF8F5]/60 space-y-2">
+              <div className="w-10 h-10 rounded-full bg-[#EFECE6] border border-[#DFD9CE] flex items-center justify-center text-[#0F766E] font-telemetry text-xs font-bold">
+                AI
+              </div>
+              <h3 className="font-display text-lg text-[#2C221E]">Awaiting Screening</h3>
+              <p className="text-xs text-[#6B5B54] max-w-[240px] leading-relaxed">
+                Upload a blood smear or select a reference control, then click{" "}
+                <strong className="text-[#2C221E]">Run Diagnostic Screening</strong> to inspect metrics and reports here.
+              </p>
+            </div>
+          )}
+        </aside>
       </main>
 
-      <footer className="w-full border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500 no-print">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>Medical Screening Notice: SickleSight is a visual screening aid and does not replace a full medical diagnosis. Any positive or uncertain result should be reviewed by a qualified healthcare professional alongside standard blood tests (such as hemoglobin electrophoresis or HPLC).</span>
-        </div>
-      </footer>
+      {/* Phone Fixed Bottom Thumb Action Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-t border-[#DFD9CE] p-3 no-print">
+        <button
+          type="button"
+          onClick={() => runAnalysis(false)}
+          disabled={isLoading || !selectedFile || !isMetadataComplete}
+          className="w-full min-h-12 px-5 rounded-xl bg-[#C81E32] hover:bg-[#A81829] text-[#FAF8F5] text-sm font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm"
+        >
+          {isLoading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              <span>Analyzing Smear...</span>
+            </>
+          ) : (
+            <>
+              <span>Run Diagnostic Screening</span>
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </div>
 
       <AuthModal
         isOpen={authModalOpen}

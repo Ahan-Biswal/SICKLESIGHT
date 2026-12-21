@@ -92,12 +92,18 @@ export const HeroSection = ({ onEnterStudio, onOpenAuth }: HeroSectionProps) => 
 
       {/* NAVIGATION (z-20, top) */}
       <header className="relative z-20 flex items-center justify-between px-5 pt-6 sm:px-8 sm:pt-8 md:px-16 lg:px-20 w-full">
-        {/* Left: Brand name only (no logo, no extra subtitle) */}
+        {/* Left: New Eye + Sickle Logo & Brand Name */}
         <Link
           href="/"
-          className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white font-telemetry hover:opacity-90 transition-opacity"
+          className="inline-flex items-center space-x-2.5 hover:opacity-90 transition-opacity"
         >
-          SICKLESIGHT
+          <span className="inline-flex items-center justify-center rounded-lg bg-[#FAF8F5] p-1 shadow-sm">
+            <Image src="/logo.svg" alt="SickleSight" width={32} height={24} className="shrink-0" />
+          </span>
+          <span className="text-xl sm:text-2xl font-black uppercase tracking-tight font-telemetry leading-none">
+            <span className="text-[#FB7185]">SICKLE</span>
+            <span className="text-white">SIGHT</span>
+          </span>
         </Link>
 
         {/* Center: Liquid-glass pill navigation (desktop only) */}

@@ -34,7 +34,13 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${firaCode.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-500 selection:text-white transition-colors duration-200 font-sans">
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+        />
+      </head>
+      <body className="min-h-screen bg-[#FAF8F5] text-[#2C221E] antialiased selection:bg-[#C81E32] selection:text-[#FAF8F5] transition-colors duration-200 font-sans">
         {children}
         {process.env.NODE_ENV === "development" && (
           <Script src="http://127.0.0.1:3099/overlay.js" strategy="afterInteractive" />
