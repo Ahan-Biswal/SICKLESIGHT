@@ -14,9 +14,9 @@ export function proxy(request: NextRequest) {
     pathname === "/closed" ||
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
-    pathname === "/logo.svg" ||
-    pathname === "/icon.svg" ||
-    pathname === "/favicon.ico"
+    pathname.startsWith("/product/") ||
+    pathname.startsWith("/samples/") ||
+    /\.(?:svg|png|jpe?g|webp|gif|ico|woff2?|mp4|json|txt|xml)$/i.test(pathname)
   ) {
     return NextResponse.next();
   }
