@@ -16,12 +16,52 @@ from typing import Tuple, List, Dict, Any
 DEFAULT_PROCESSING_SIZE = (1024, 1024)
 DEFAULT_MAX_DIM = 1400
 
-def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray:
+def detect_eyepiece_circle(gray: np.ndarray) -> Tuple[float, float, float] | None:
+    """
+    Detects a circular microscope eyepiece aperture in a grayscale image using:
+    1. Smart corner guard (>= 2 dark outer corners of size min(w, h) // 18 with median < 110)
+       plus bright central field guard (middle-third median >= 120) so full-frame digital
+       smears are never mistakenly masked.
+    2. 9x9 Gaussian blur + Otsu thresholding to isolate the illuminated field disk.
+    3. Largest external contour covering 12%..85% of frame area.
+    4. Minimum enclosing circle fit -> (cx, cy, r).
+    """
+    h, w = gray.shape[:2]
+    cs = max(8, min(w, h) // 18)
+    corners = (
+        gray[0:cs, 0:cs],
+        gray[0:cs, w - cs : w],
+        gray[h - cs : h, 0:cs],
+        gray[h - cs : h, w - cs : w],
+    )
+    dark_corners = sum(1 for c in corners if float(np.median(c)) < 110.0)
+    center_med = float(np.median(gray[h // 3 : (2 * h) // 3, w // 3 : (2 * w) // 3]))
+    if dark_corners < 2 or center_med < 120.0:
+        return None
+
+    blur = cv2.GaussianBlur(gray, (9, 9), 0)
+    _, mask = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cnts:
+        return None
+
+    best = max(cnts, key=cv2.contourArea)
+    area_frac = float(cv2.contourArea(best)) / float(w * h)
+    if not (0.12 <= area_frac <= 0.85):
+        return None
+
+    (cx, cy), r = cv2.minEnclosingCircle(best)
+    return (float(cx), float(cy), float(r))
+
+
+def detect_field_of_view(img: np.ndarray, threshold_val: int = 30, inset_ratio: float = 0.88) -> np.ndarray:
     """
     Detects the circular microscope field of view (FOV) to suppress dark
-    aperture borders, vignettes, and peripheral artifacts.
-    Uses Otsu thresholding automatically when dark eyepiece borders are present
-    so glare on the eyepiece or desk corners is never included in the FOV.
+    aperture borders, vignettes, lens distortion, and peripheral artifacts.
+    When a circular eyepiece aperture is detected, applies a fitted circular mask
+    shrunk inward by inset_ratio (default 0.88 = 12% safety margin from the bezel)
+    to eliminate rim-distorted false positives while preserving ~57% more valid
+    interior area than an inscribed square crop.
     Returns a binary mask (uint8, 0 or 255) of the valid smear area.
     """
     if len(img.shape) == 3:
@@ -29,7 +69,16 @@ def detect_field_of_view(img: np.ndarray, threshold_val: int = 30) -> np.ndarray
     else:
         gray = img.copy()
 
-    # If image has dark eyepiece/vignette borders, Otsu separates bright field from dark glare
+    h, w = gray.shape[:2]
+    eyepiece = detect_eyepiece_circle(gray)
+    if eyepiece is not None:
+        cx, cy, r = eyepiece
+        r_in = max(32, int(round(r * inset_ratio)))
+        clean_fov = np.zeros((h, w), dtype=np.uint8)
+        cv2.circle(clean_fov, (int(round(cx)), int(round(cy))), r_in, 255, -1)
+        return clean_fov
+
+    # Fallback for full-frame or non-circular dark-bordered smears
     if float(np.percentile(gray, 15)) < 85.0 and float(np.percentile(gray, 85)) > 140.0:
         otsu_thresh, _ = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         eff_thresh = max(threshold_val, int(otsu_thresh * 0.85))
