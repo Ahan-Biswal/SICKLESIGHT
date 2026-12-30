@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Download } from "lucide-react";
 
 const ANDROID_RELEASE_URL =
-  "https://github.com/Ahan-Biswal/SICKLESIGHT/releases/latest/download/SickleSight-v1.0.0.apk";
+  "https://github.com/Ahan-Biswal/SICKLESIGHT/releases/latest/download/app-debug.apk";
 const RELEASES_PAGE_URL =
   "https://github.com/Ahan-Biswal/SICKLESIGHT/releases";
 
